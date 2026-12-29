@@ -1449,6 +1449,7 @@ const i18n_entry_t i18n_entries_fi[] = {
     {"Your music", (const char * const[]){"Musiikkisi"}, 1},
     {"Your setup journey", (const char * const[]){"Käyttöönoton vaiheet"}, 1},
     {"[File truncated at %d KB; showing the first part only]\n\n%s", (const char * const[]){"[Tiedosto katkaistu kohdassa %d kt — näytetään vain alkuosa]\n\n%s"}, 1},
+    {"aCompasGod update", (const char * const[]){"aCompasGod-päivitys"}, 1},
     {"albums\004Most played", (const char * const[]){"Eniten toistetut"}, 1},
     {"albums\004Recently Played", (const char * const[]){"Äskettäin toistetut"}, 1},
     {"albums\004Recently added", (const char * const[]){"Äskettäin lisätyt"}, 1},

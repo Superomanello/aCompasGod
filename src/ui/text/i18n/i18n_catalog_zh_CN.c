@@ -1449,6 +1449,7 @@ const i18n_entry_t i18n_entries_zh_CN[] = {
     {"Your music", (const char * const[]){"你的音乐"}, 1},
     {"Your setup journey", (const char * const[]){"入门引导"}, 1},
     {"[File truncated at %d KB; showing the first part only]\n\n%s", (const char * const[]){"[文件已在 %d KB 处截断；仅显示第一部分]\n\n%s"}, 1},
+    {"aCompasGod update", (const char * const[]){"aCompasGod 更新"}, 1},
     {"albums\004Most played", (const char * const[]){"最常播放"}, 1},
     {"albums\004Recently Played", (const char * const[]){"最近播放"}, 1},
     {"albums\004Recently added", (const char * const[]){"最近添加"}, 1},

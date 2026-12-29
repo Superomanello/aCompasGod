@@ -1,12 +1,14 @@
-# CompásOS
+# aCompasGod
 
-**Modular by philosophy, keep it simple.**
+**Своя ОС для HiBy R1 на базе CompásOS — пока форк, со встроенным Звуком (Zvuk / СберЗвук).**
 
-CompásOS replaces the stock firmware on supported HibyOS devices. Keep it simple for everyday listening, or add the features and appearance you want through plugins, themes and Now Playing layouts.
+aCompasGod развивается как самостоятельная ОС. Сейчас это форк CompásOS: плеер, оболочка и обновления по воздуху через релизы этого репозитория собраны в одном образе; поддержка FLAC/MP3, каталога, коллекции, плейлистов, книг и подкастов Звука встроена в прошивку.
 
-[Website](https://compasplayer.org) · [User guide](https://compasplayer.org/guide.html) · [Plugins](https://github.com/Starnished66/compas-plugins) · [Developer guides](https://compasplayer.org/developers.html) · [Downloads](https://github.com/Starnished66/compas-player/releases/latest) · [License](LICENSE)
+[Релизы и обновления](https://github.com/Superomanello/aCompasGod/releases/latest) · [Лицензия](LICENSE) · [Оригинальный CompásOS](https://github.com/Starnished66/compas-player)
 
-[Support CompásOS on Ko-fi](https://ko-fi.com/starnished)
+README ниже описывает базовые возможности CompásOS, унаследованные форком.
+
+[Website](https://compasplayer.org) · [User guide](https://compasplayer.org/guide.html) · [Plugins](https://github.com/Starnished66/compas-plugins) · [Developer guides](https://compasplayer.org/developers.html) · [License](LICENSE)
 
 ## Screenshots
 

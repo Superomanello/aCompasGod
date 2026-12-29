@@ -1449,6 +1449,7 @@ const i18n_entry_t i18n_entries_uk[] = {
     {"Your music", (const char * const[]){"Ваша музика"}, 1},
     {"Your setup journey", (const char * const[]){"Налаштування плеєра"}, 1},
     {"[File truncated at %d KB; showing the first part only]\n\n%s", (const char * const[]){"[Файл обрізано до %d КБ — показано лише початок]\n\n%s"}, 1},
+    {"aCompasGod update", (const char * const[]){"Оновлення aCompasGod"}, 1},
     {"albums\004Most played", (const char * const[]){"Найчастіше відтворювані"}, 1},
     {"albums\004Recently Played", (const char * const[]){"Нещодавно відтворені"}, 1},
     {"albums\004Recently added", (const char * const[]){"Нещодавно додані"}, 1},

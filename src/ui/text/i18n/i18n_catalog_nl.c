@@ -1449,6 +1449,7 @@ const i18n_entry_t i18n_entries_nl[] = {
     {"Your music", (const char * const[]){"Je muziek"}, 1},
     {"Your setup journey", (const char * const[]){"Je installatiestappen"}, 1},
     {"[File truncated at %d KB; showing the first part only]\n\n%s", (const char * const[]){"[Bestand afgebroken bij %d KB — alleen het eerste deel wordt getoond]\n\n%s"}, 1},
+    {"aCompasGod update", (const char * const[]){"aCompasGod-update"}, 1},
     {"albums\004Most played", (const char * const[]){"Meest afgespeeld"}, 1},
     {"albums\004Recently Played", (const char * const[]){"Recent afgespeeld"}, 1},
     {"albums\004Recently added", (const char * const[]){"Recent toegevoegd"}, 1},

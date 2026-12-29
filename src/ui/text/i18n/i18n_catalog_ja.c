@@ -1449,6 +1449,7 @@ const i18n_entry_t i18n_entries_ja[] = {
     {"Your music", (const char * const[]){"音楽"}, 1},
     {"Your setup journey", (const char * const[]){"セットアップの流れ"}, 1},
     {"[File truncated at %d KB; showing the first part only]\n\n%s", (const char * const[]){"[ファイルは%d KBで切り詰められました。先頭部分のみ表示します]\n\n%s"}, 1},
+    {"aCompasGod update", (const char * const[]){"aCompasGod の更新"}, 1},
     {"albums\004Most played", (const char * const[]){"再生回数の多い順"}, 1},
     {"albums\004Recently Played", (const char * const[]){"最近再生"}, 1},
     {"albums\004Recently added", (const char * const[]){"最近追加"}, 1},

@@ -1449,6 +1449,7 @@ const i18n_entry_t i18n_entries_vi[] = {
     {"Your music", (const char * const[]){"Nhạc của bạn"}, 1},
     {"Your setup journey", (const char * const[]){"Các bước thiết lập"}, 1},
     {"[File truncated at %d KB; showing the first part only]\n\n%s", (const char * const[]){"[Tệp bị cắt bớt ở %d KB - chỉ hiển thị phần đầu tiên]\n\n%s"}, 1},
+    {"aCompasGod update", (const char * const[]){"Bản cập nhật aCompasGod"}, 1},
     {"albums\004Most played", (const char * const[]){"Được phát nhiều nhất"}, 1},
     {"albums\004Recently Played", (const char * const[]){"Đã phát gần đây"}, 1},
     {"albums\004Recently added", (const char * const[]){"Mới thêm gần đây"}, 1},

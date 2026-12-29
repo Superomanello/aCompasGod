@@ -1449,6 +1449,7 @@ const i18n_entry_t i18n_entries_ko[] = {
     {"Your music", (const char * const[]){"내 음악"}, 1},
     {"Your setup journey", (const char * const[]){"설정 과정"}, 1},
     {"[File truncated at %d KB; showing the first part only]\n\n%s", (const char * const[]){"[파일이 %d KB에서 잘렸습니다. 앞부분만 표시합니다]\n\n%s"}, 1},
+    {"aCompasGod update", (const char * const[]){"aCompasGod 업데이트"}, 1},
     {"albums\004Most played", (const char * const[]){"가장 많이 재생"}, 1},
     {"albums\004Recently Played", (const char * const[]){"최근 재생"}, 1},
     {"albums\004Recently added", (const char * const[]){"최근 추가"}, 1},

@@ -1449,6 +1449,7 @@ const i18n_entry_t i18n_entries_it[] = {
     {"Your music", (const char * const[]){"La tua musica"}, 1},
     {"Your setup journey", (const char * const[]){"Il tuo percorso di configurazione"}, 1},
     {"[File truncated at %d KB; showing the first part only]\n\n%s", (const char * const[]){"[File troncato a %d KB; mostrata solo la prima parte]\n\n%s"}, 1},
+    {"aCompasGod update", (const char * const[]){"Aggiornamento di aCompasGod"}, 1},
     {"albums\004Most played", (const char * const[]){"Più ascoltati"}, 1},
     {"albums\004Recently Played", (const char * const[]){"Ascoltati di recente"}, 1},
     {"albums\004Recently added", (const char * const[]){"Aggiunti di recente"}, 1},

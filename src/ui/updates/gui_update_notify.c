@@ -169,7 +169,7 @@ void gui_update_notify_teardown(void) {
 
 static void show_prompt(void) {
     if (prompt_kind == PROMPT_FIRMWARE) {
-        lv_label_set_text(prompt_title, TR("Compás update"));
+        lv_label_set_text(prompt_title, TR("aCompasGod update"));
         lv_label_set_text_fmt(prompt_body, TR("%s is available."), firmware_version);
     } else {
         lv_label_set_text(prompt_title, TR("Plugin updates"));
