@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Версия релиза без v (например 1.7.0)"
+        description: "Версия релиза aCompasGod без v (например 1.7.0)"
         default: "1.7.0"
         required: true
 
@@ -67,13 +67,19 @@ jobs:
           EOF
           (cd inputs/ssc && sha256sum --check ../../firmware/firmware/ssc-overlay.sha256)
 
+      - name: Allow aCompasGod release label
+        run: |
+          set -euo pipefail
+          sed -i 's/(Compas )?/(aCompasGod )?/' firmware/scripts/build/firmware/build_all_upt.sh
+          grep -Fq '(aCompasGod )?' firmware/scripts/build/firmware/build_all_upt.sh
+
       - name: Build r1.upt
         env:
           COMPAS_PLAYER_DIR: ${{ github.workspace }}/compas-player
           BASE_DIR: ${{ github.workspace }}/inputs/base
           SSC_OVERLAY_DIR: ${{ github.workspace }}/inputs/ssc
           OUT_DIR: ${{ github.workspace }}/release
-          RELEASE_LABEL: Compas v${{ inputs.version }}
+          RELEASE_LABEL: aCompasGod v${{ inputs.version }}
           TMPDIR: ${{ runner.temp }}
           BOARDS: r1
         run: |
@@ -106,6 +112,7 @@ jobs:
       - name: Publish GitHub release for OTA updates
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: v${{ inputs.version }}
         run: |
           set -euo pipefail
@@ -114,5 +121,5 @@ jobs:
           fi
           gh release create "$TAG" release/r1.upt release/compas_player release/SHA256SUMS \
             --target "$GITHUB_SHA" \
-            --title "Compas $TAG (Zvuk)" \
-            --notes "CompasOS со встроенным Звуком: FLAC/MP3, каталог, скачивание, выбор файла с токеном и обновления по воздуху через GitHub."
+            --title "aCompasGod $TAG (Zvuk)" \
+            --notes "aCompasGod OS (форк CompasOS) со встроенным Звуком: FLAC/MP3, каталог, скачивание, выбор файла с токеном и обновления по воздуху через GitHub."
