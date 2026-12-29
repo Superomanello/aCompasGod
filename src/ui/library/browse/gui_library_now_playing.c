@@ -5,6 +5,7 @@
 #include "gui_library.h"
 #include "../library_search.h"
 #include "../../network/subsonic/gui_subsonic.h"
+#include "../../network/zvuk/gui_zvuk.h"
 #include "../../player/screen/gui_player.h"
 #include "../../../core/ui/display/ui_wake.h"
 #include "../../../library/metadata/db/metadata_db.h"
@@ -196,6 +197,7 @@ void refresh_now_playing_indicators(void) {
     refresh_group_songs_now_playing_indicator();
     refresh_artist_albums_now_playing_indicator();
     gui_subsonic_refresh_now_playing();
+    gui_zvuk_refresh_now_playing();
 }
 
 void gui_library_poll_now_playing_indicators(void) {

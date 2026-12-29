@@ -11,6 +11,7 @@
 #include "../network/gui_network.h"
 #include "../network/subsonic/gui_subsonic.h"
 #include "../network/subsonic/gui_subsonic_covers.h"
+#include "../network/zvuk/gui_zvuk.h"
 #include "../player/screen/gui_lyrics.h"
 #include "../player/screen/gui_track_info.h"
 #include "../player/screen/gui_player.h"
@@ -101,6 +102,9 @@ void gui_jobs_dispatch_begin(void) {
     poll_subsonic_browse();
     poll_subsonic_refresh();
     poll_subsonic_covers();
+    /* Звук: каталог и скачивание тоже только выставляют флаги готовности. */
+    poll_zvuk_busy();
+    poll_zvuk_download();
 }
 
 /* A slide shows a frozen snapshot: page updates wait for it to end, like the
@@ -264,6 +268,8 @@ static void poll_network_jobs(void) {
     poll_subsonic_browse();
     poll_subsonic_refresh();
     poll_subsonic_covers();
+    poll_zvuk_busy();
+    poll_zvuk_download();
     poll_wifi_scan();
     poll_wifi_connect();
     poll_wifi_connect_saved();

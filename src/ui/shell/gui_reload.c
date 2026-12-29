@@ -25,6 +25,7 @@
 #include "../text/rendering/gui_text_view.h"
 #include "../network/subsonic/gui_subsonic.h"
 #include "../network/subsonic/gui_subsonic_menu.h"
+#include "../network/zvuk/gui_zvuk.h"
 #include "../library/browse/gui_library.h"
 #include "../network/gui_network.h"
 #include "../settings/gui_settings.h"
@@ -81,6 +82,7 @@ static const reload_step_t teardown_steps[] = {
     STEP(gui_text_input_teardown),
     STEP(gui_text_view_teardown),
     STEP(gui_subsonic_teardown),
+    STEP(gui_zvuk_teardown),
     STEP(gui_library_teardown),
     STEP(gui_network_teardown),
     STEP(gui_settings_teardown),
@@ -106,6 +108,7 @@ static const reload_step_t init_steps[] = {
     STEP(gui_text_view_init),
     STEP(gui_stream_media_rebuild),
     STEP(gui_subsonic_init),
+    STEP(gui_zvuk_init),
     STEP(gui_library_init),
     STEP(gui_network_init),
     STEP(gui_settings_init),
@@ -327,6 +330,7 @@ static void theme_refresh_cb(lv_timer_t * timer) {
     gui_shell_refresh_home();
     gui_library_refresh_music_screen();
     gui_subsonic_menu_refresh();
+    gui_zvuk_menu_refresh();
     gui_stream_media_refresh();
     gui_network_refresh_wireless_screen();
     quick_drawer_mark_snapshot_dirty();

@@ -359,6 +359,13 @@ APP_SRCS = \
     src/ui/network/subsonic/gui_subsonic_settings.c \
     src/ui/network/subsonic/gui_subsonic_sync.c \
     src/ui/network/subsonic/gui_subsonic_views.c \
+    src/ui/network/zvuk/gui_zvuk.c \
+    src/ui/network/zvuk/gui_zvuk_actions.c \
+    src/ui/network/zvuk/gui_zvuk_download.c \
+    src/ui/network/zvuk/gui_zvuk_jobs.c \
+    src/ui/network/zvuk/gui_zvuk_play.c \
+    src/ui/network/zvuk/gui_zvuk_settings.c \
+    src/ui/network/zvuk/gui_zvuk_views.c \
     src/ui/player/artwork/player_artwork_cache.c \
     src/ui/player/artwork/player_artwork_jobs.c \
     src/ui/player/artwork/player_artwork_pixels.c \

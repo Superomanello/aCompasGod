@@ -5,6 +5,7 @@
 #include "../../network/remote/discovery/remote_control_mdns.h"
 #include "../widgets/builders/screen_builders.h"
 #include "subsonic/gui_subsonic.h"
+#include "zvuk/gui_zvuk.h"
 #include "../../network/airplay/airplay_control.h"
 #include "../../network/services/dlna_control.h"
 #include "../../network/remote/control/remote_control.h"
@@ -836,6 +837,7 @@ void gui_network_handle_wifi_disabled(void) {
      * the rest of the Wi-Fi-owned features so their active flags cannot
      * veto idle suspend after the radio is already off. */
     gui_subsonic_handle_wifi_disabled();
+    gui_zvuk_handle_wifi_disabled();
 
     if (current_settings.wifi_dac_mode_enabled || gui_network_airplay_enable_pending()) {
         disable_airplay_mode();

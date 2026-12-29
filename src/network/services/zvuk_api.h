@@ -132,6 +132,9 @@ bool zvuk_api_resolve_stream(const char *media_id, bool spoken, int quality, zvu
 /* Mutations. `type` is "track", "release", "artist" or "playlist". */
 bool zvuk_api_set_like(const char *id, const char *type, bool add, zvuk_error_t *err);
 bool zvuk_api_create_playlist(const char *name, zvuk_error_t *err);
+/* Same as zvuk_api_create_playlist, also returning the new playlist id when
+ * the server hands it back (needed to add a track to it right away). */
+bool zvuk_api_create_playlist_id(const char *name, char *out_id, size_t out_size, zvuk_error_t *err);
 bool zvuk_api_rename_playlist(const char *id, const char *name, zvuk_error_t *err);
 bool zvuk_api_delete_playlist(const char *id, zvuk_error_t *err);
 bool zvuk_api_add_to_playlist(const char *playlist_id, const char *track_id, zvuk_error_t *err);

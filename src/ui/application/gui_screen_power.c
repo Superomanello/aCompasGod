@@ -9,6 +9,7 @@
 #include "../player/screen/gui_lyrics.h"
 #include "../player/transport/player_seek_input.h"
 #include "../network/subsonic/gui_subsonic.h"
+#include "../network/zvuk/gui_zvuk.h"
 #include "../../hardware/indicators/backlight.h"
 #include "../../hardware/power/battery.h"
 #include "../../network/firmware/firmware_ota.h"
@@ -136,6 +137,7 @@ static bool idle_power_action_blocked(bool external_power_blocks_idle) {
 
 bool shutdown_background_work_active(void) {
     return gui_lock_screen_has_background_work(true) || gui_library_has_background_work() || gui_subsonic_has_background_work() ||
+           gui_zvuk_has_background_work() ||
            gui_network_has_background_work() || gui_lyrics_has_background_work() ||
            gui_player_has_background_work() || gui_shell_has_background_work() ||
            plugin_manager_has_background_work() || playlist_files_has_active_write() ||
@@ -1048,20 +1050,21 @@ static void log_idle_blockers(bool external_power_blocks_idle) {
         !idle_power_action_blocked(external_power_blocks_idle)) {
         bool library_busy = gui_library_has_background_work();
         bool subsonic_busy = gui_subsonic_has_background_work();
+        bool zvuk_busy = gui_zvuk_has_background_work();
         bool network_busy = gui_network_has_background_work();
         bool lyrics_busy = gui_lyrics_has_background_work();
         bool player_busy = gui_player_has_background_work();
         bool shell_busy = gui_shell_has_background_work();
         bool plugins_busy = plugin_manager_has_background_work();
         bool playlist_write_busy = playlist_files_has_active_write() || gui_player_queue_write_busy();
-        if (library_busy || subsonic_busy || network_busy || lyrics_busy || player_busy || shell_busy ||
+        if (library_busy || subsonic_busy || zvuk_busy || network_busy || lyrics_busy || player_busy || shell_busy ||
             plugins_busy || playlist_write_busy) {
             static uint32_t last_busy_log_tick = 0;
             if (last_busy_log_tick == 0 || lv_tick_elaps(last_busy_log_tick) >= 30000) {
                 last_busy_log_tick = lv_tick_get();
-                DBG_LOG("gui: idle suspend/shutdown blocked -- library=%d subsonic=%d network=%d lyrics=%d "
+                DBG_LOG("gui: idle suspend/shutdown blocked -- library=%d subsonic=%d zvuk=%d network=%d lyrics=%d "
                         "player=%d shell=%d plugins=%d playlist_write=%d\n",
-                        library_busy, subsonic_busy, network_busy, lyrics_busy, player_busy, shell_busy,
+                        library_busy, subsonic_busy, zvuk_busy, network_busy, lyrics_busy, player_busy, shell_busy,
                         plugins_busy, playlist_write_busy);
             }
         }

@@ -11,6 +11,7 @@
 #include "../player/screen/gui_lyrics.h"
 #include "../player/transport/player_seek_input.h"
 #include "../network/subsonic/gui_subsonic.h"
+#include "../network/zvuk/gui_zvuk.h"
 #include "../assets/assets.h"
 #include "../../hardware/indicators/backlight.h"
 #include "../../audio/output/audio_output.h"
@@ -191,10 +192,11 @@ const char * gui_plugin_get_current_track_path(void) {
 }
 
 static lv_obj_t * build_stream_media_screen(void) {
-    static icon_grid_item_t items[1 + PLUGIN_MAX_STREAM_TILES];
+    static icon_grid_item_t items[2 + PLUGIN_MAX_STREAM_TILES];
     items[0] = (icon_grid_item_t){ "stream_media/subsonic_row.png", "stream_media/subsonic_row_s.png", TR("Subsonic"), subsonic_tile_cb, NULL };
+    items[1] = (icon_grid_item_t){ "stream_media/qobuz_row.png", "stream_media/qobuz_row_s.png", "Звук", zvuk_tile_cb, NULL };
 
-    int count = 1;
+    int count = 2;
     int plugin_count = plugin_manager_get_stream_tile_count();
     for (int i = 0; i < plugin_count && i < PLUGIN_MAX_STREAM_TILES; i++) {
         items[count++] = (icon_grid_item_t){
@@ -398,6 +400,7 @@ static void build_startup_core_screens(uint32_t screen_width, uint32_t screen_he
 
     /* Artists/Albums are built empty and populated once a fetch completes. */
     gui_subsonic_init();
+    gui_zvuk_init();
 
     GUI_BOOT_CHECKPOINT("gui_library_init begin");
     gui_library_init();
@@ -530,6 +533,7 @@ void gui_deinit(void) {
     gui_library_cancel_scan();
     gui_library_cancel_background_work();
     gui_subsonic_cancel_background_work();
+    gui_zvuk_cancel_background_work();
     gui_network_cancel_background_work();
     gui_lyrics_cancel_background_work();
     gui_player_cancel_background_work();

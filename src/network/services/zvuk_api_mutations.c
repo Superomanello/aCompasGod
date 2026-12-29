@@ -77,8 +77,12 @@ bool zvuk_api_set_like(const char *id, const char *type, bool add, zvuk_error_t 
     return run_mutation(add ? "zvukLike" : "zvukUnlike", add ? LIKE_Q : UNLIKE_Q, vars, err);
 }
 
-bool zvuk_api_create_playlist(const char *name, zvuk_error_t *err) {
-    if (!name || !name[0]) return false;
+bool zvuk_api_create_playlist_id(const char *name, char *out_id, size_t out_size, zvuk_error_t *err) {
+    if (out_id && out_size) out_id[0] = '\0';
+    if (!name || !name[0]) {
+        zvuk_error_set(err, ZVUK_ERR_BAD_CONTENT, 0, "Пустое имя плейлиста");
+        return false;
+    }
     cJSON *vars = cJSON_CreateObject();
     if (!vars) {
         zvuk_error_set(err, ZVUK_ERR_JSON, 0, NULL);
@@ -89,7 +93,20 @@ bool zvuk_api_create_playlist(const char *name, zvuk_error_t *err) {
         zvuk_error_set(err, ZVUK_ERR_JSON, 0, NULL);
         return false;
     }
-    return run_mutation("zvukCreatePlaylist", CREATE_PLAYLIST_Q, vars, err);
+    cJSON *data = NULL;
+    if (!zvuk_gql("zvukCreatePlaylist", CREATE_PLAYLIST_Q, vars, &data, err)) return false;
+    const cJSON *playlist = cJSON_GetObjectItemCaseSensitive(data, "playlist");
+    const cJSON *created = playlist ? cJSON_GetObjectItemCaseSensitive(playlist, "create") : NULL;
+    char id[64] = "";
+    if (cJSON_IsString(created) && created->valuestring) snprintf(id, sizeof(id), "%s", created->valuestring);
+    else if (cJSON_IsNumber(created)) snprintf(id, sizeof(id), "%.0f", created->valuedouble);
+    cJSON_Delete(data);
+    if (out_id && out_size) snprintf(out_id, out_size, "%s", id);
+    return true;
+}
+
+bool zvuk_api_create_playlist(const char *name, zvuk_error_t *err) {
+    return zvuk_api_create_playlist_id(name, NULL, 0, err);
 }
 
 bool zvuk_api_rename_playlist(const char *id, const char *name, zvuk_error_t *err) {
