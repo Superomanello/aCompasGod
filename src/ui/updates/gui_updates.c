@@ -425,7 +425,7 @@ static void build_firmware_ota_popups(void) {
     firmware_source_menu = build_menu_popup(rows, (int) (sizeof(rows) / sizeof(rows[0])),
                                             firmware_source_backdrop_cb, &firmware_source_backdrop);
     add_update_menu_description(firmware_source_menu,
-                                TR("Update the entire CompásOS. Flashing firmware contains bootloader, player, kernel and drivers."));
+                                TR("Update the entire aCompasGod OS. Flashing firmware contains bootloader, player, kernel and drivers."));
     ota_offer_popup.popup = build_confirm_popup(
         "", LV_LABEL_LONG_WRAP, &ota_offer_title, NULL, TR("Download"), accent_lv_color(), ota_offer_download_cb, NULL,
         TR("Cancel"), accent_lv_color(), ota_offer_cancel_cb, NULL, ota_offer_cancel_cb, &ota_offer_popup.backdrop);

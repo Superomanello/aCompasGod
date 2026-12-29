@@ -1387,6 +1387,7 @@ const i18n_entry_t i18n_entries_ko[] = {
     {"Update now", (const char * const[]){"지금 업데이트"}, 1},
     {"Update saved. Install from firmware update > install from SD card.", (const char * const[]){"업데이트를 저장했습니다. 펌웨어 업데이트 > SD카드에서 설치로 설치하세요."}, 1},
     {"Update the entire CompásOS. Flashing firmware contains bootloader, player, kernel and drivers.", (const char * const[]){"CompásOS 전체를 업데이트합니다. 펌웨어 설치에는 부트로더, 플레이어, 커널, 드라이버가 포함됩니다."}, 1},
+    {"Update the entire aCompasGod OS. Flashing firmware contains bootloader, player, kernel and drivers.", (const char * const[]){"aCompasGod OS 전체를 업데이트합니다. 펌웨어 설치에는 부트로더, 플레이어, 커널, 드라이버가 포함됩니다."}, 1},
     {"Update the library to apply it. This may take a while.", (const char * const[]){"적용하려면 라이브러리를 업데이트하세요. 시간이 걸릴 수 있습니다."}, 1},
     {"Update the player only, retaining current drivers, kernel and bootloader.", (const char * const[]){"현재 드라이버, 커널, 부트로더는 유지하고 플레이어만 업데이트합니다."}, 1},
     {"Update these plugins individually", (const char * const[]){"이 플러그인들은 개별로 업데이트하세요"}, 1},

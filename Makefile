@@ -539,10 +539,10 @@ endif
 ifneq ($(RELEASE_LABEL),)
 RELEASE_LABEL_DEFINE = -DAPP_RELEASE_LABEL='"$(RELEASE_LABEL)"'
 endif
-# A release label must be one the player's updater compares ("vX.Y.Z", "Compas vX.Y.Z" or
+# A release label must be one the player's updater compares ("vX.Y.Z", "aCompasGod vX.Y.Z" or
 # "Weekly Beta YYYY-MM-DD") and, for versions, carry the full vX.Y.Z that Compás Tools reads.
 RELEASE_LABEL_NUMBER = (0|[1-9][0-9]*)
-RELEASE_LABEL_PATTERN = ^((Compas )?v$(RELEASE_LABEL_NUMBER)\.$(RELEASE_LABEL_NUMBER)\.$(RELEASE_LABEL_NUMBER)|Weekly Beta [0-9]{4}-[0-9]{2}-[0-9]{2})$$
+RELEASE_LABEL_PATTERN = ^((aCompasGod )?v$(RELEASE_LABEL_NUMBER)\.$(RELEASE_LABEL_NUMBER)\.$(RELEASE_LABEL_NUMBER)|Weekly Beta [0-9]{4}-[0-9]{2}-[0-9]{2})$$
 ifneq ($(RELEASE_LABEL),)
 ifneq ($(shell printf '%s' '$(RELEASE_LABEL)' | grep -Ec '$(RELEASE_LABEL_PATTERN)'),1)
 $(error RELEASE_LABEL '$(RELEASE_LABEL)' must be vX.Y.Z or "Weekly Beta YYYY-MM-DD")
@@ -1163,8 +1163,8 @@ release:
 	@test -n '$(RELEASE_LABEL)' || { echo 'make release needs RELEASE_LABEL=vX.Y.Z' >&2; exit 1; }
 	$(MAKE) target BOARD=$(BOARD) RELEASE_LABEL='$(RELEASE_LABEL)'
 	@! grep -aq 'Development Build' $(TARGET_BIN) || { echo '$(TARGET_BIN) still says Development Build' >&2; exit 1; }
-	@case '$(RELEASE_LABEL)' in v*|'Compas v'*) \
-	    want=$$(printf '%s' '$(RELEASE_LABEL)' | sed 's/^Compas //'); \
+	@case '$(RELEASE_LABEL)' in v*|'aCompasGod v'*) \
+	    want=$$(printf '%s' '$(RELEASE_LABEL)' | sed 's/^aCompasGod //'); \
 	    found=$$(grep -ao 'v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*' $(TARGET_BIN) | sort -u); \
 	    test "$$found" = "$$want" || { echo "$(TARGET_BIN) carries '$$found', not $$want" >&2; exit 1; };; esac
 	@echo '$(TARGET_BIN) is labelled $(RELEASE_LABEL)'

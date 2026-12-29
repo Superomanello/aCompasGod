@@ -1387,6 +1387,7 @@ const i18n_entry_t i18n_entries_uk[] = {
     {"Update now", (const char * const[]){"Оновити зараз"}, 1},
     {"Update saved. Install from firmware update > install from SD card.", (const char * const[]){"Оновлення збережено. Установіть його через Оновлення прошивки > Установити з SD-картки."}, 1},
     {"Update the entire CompásOS. Flashing firmware contains bootloader, player, kernel and drivers.", (const char * const[]){"Оновлює всю CompásOS. Прошивка містить завантажувач, плеєр, ядро та драйвери."}, 1},
+    {"Update the entire aCompasGod OS. Flashing firmware contains bootloader, player, kernel and drivers.", (const char * const[]){"Оновлює всю aCompasGod OS. Прошивка містить завантажувач, плеєр, ядро та драйвери."}, 1},
     {"Update the library to apply it. This may take a while.", (const char * const[]){"Оновіть бібліотеку, щоб застосувати зміни. Це може тривати певний час."}, 1},
     {"Update the player only, retaining current drivers, kernel and bootloader.", (const char * const[]){"Оновлює лише плеєр, зберігаючи поточні драйвери, ядро та завантажувач."}, 1},
     {"Update these plugins individually", (const char * const[]){"Оновлюйте ці плагіни окремо"}, 1},

@@ -1387,6 +1387,7 @@ const i18n_entry_t i18n_entries_zh_CN[] = {
     {"Update now", (const char * const[]){"立即更新"}, 1},
     {"Update saved. Install from firmware update > install from SD card.", (const char * const[]){"更新已保存。请从“固件更新”>“从 SD 卡安装”进行安装。"}, 1},
     {"Update the entire CompásOS. Flashing firmware contains bootloader, player, kernel and drivers.", (const char * const[]){"更新整个 CompásOS。刷写固件包含引导程序、播放器、内核和驱动。"}, 1},
+    {"Update the entire aCompasGod OS. Flashing firmware contains bootloader, player, kernel and drivers.", (const char * const[]){"更新整个 aCompasGod OS。刷写固件包含引导程序、播放器、内核和驱动。"}, 1},
     {"Update the library to apply it. This may take a while.", (const char * const[]){"请更新媒体库以应用更改。这可能需要一些时间。"}, 1},
     {"Update the player only, retaining current drivers, kernel and bootloader.", (const char * const[]){"仅更新播放器，保留当前驱动、内核和引导程序。"}, 1},
     {"Update these plugins individually", (const char * const[]){"逐个更新这些插件"}, 1},

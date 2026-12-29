@@ -25,9 +25,9 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-/* Наш форк: обновления по воздуху берём из релизов форка Superomanello. */
+/* aCompasGod: обновления по воздуху берём только из релизов нашей ОС. */
 #ifndef OTA_RELEASES_URL
-#define OTA_RELEASES_URL "https://api.github.com/repos/Superomanello/compas-player/releases/latest"
+#define OTA_RELEASES_URL "https://api.github.com/repos/Superomanello/aCompasGod/releases/latest"
 #endif
 #ifndef OTA_ALLOW_PRERELEASE
 #define OTA_ALLOW_PRERELEASE 0
@@ -144,9 +144,9 @@ static bool release_label(const char * tag, char out[64], ota_identity_t * parse
     if (!parse_identity(tag, &identity)) return false;
     int written = identity.kind == OTA_ID_VERSION
         ? (identity.has_patch
-            ? snprintf(out, 64, "Compas v%" PRIu32 ".%" PRIu32 ".%" PRIu32,
+            ? snprintf(out, 64, "aCompasGod v%" PRIu32 ".%" PRIu32 ".%" PRIu32,
                        identity.major, identity.minor, identity.patch)
-            : snprintf(out, 64, "Compas v%" PRIu32 ".%" PRIu32,
+            : snprintf(out, 64, "aCompasGod v%" PRIu32 ".%" PRIu32,
                        identity.major, identity.minor))
         : snprintf(out, 64, "Weekly Beta %s", identity.date);
     if (written <= 0 || written >= 64) return false;
@@ -156,27 +156,37 @@ static bool release_label(const char * tag, char out[64], ota_identity_t * parse
 
 static bool firmware_ota_label_date(const char * label, char out_date[11]);
 
+/* Метка установленной сборки: "aCompasGod vX.Y.Z", старый "vX.Y.Z" или
+ * "Weekly Beta YYYY-MM-DD". Допускаем суффикс канала в скобках. */
+static bool parse_installed_label(const char * label, ota_identity_t * identity) {
+    char installed_date[11];
+    if (!label) return false;
+    if (parse_identity(label, identity)) return true;
+    static const char prefix[] = "aCompasGod v";
+    if (strncmp(label, prefix, sizeof(prefix) - 1) == 0) {
+        const char * value = label + sizeof(prefix) - 1;
+        const char * suffix = strstr(value, " (");
+        size_t value_len = suffix ? (size_t) (suffix - value) : strlen(value);
+        char canonical[64];
+        if (!value_len || value_len + 2 >= sizeof(canonical)) return false;
+        canonical[0] = 'v';
+        memcpy(canonical + 1, value, value_len);
+        canonical[value_len + 1] = '\0';
+        return parse_identity(canonical, identity);
+    }
+    if (firmware_ota_label_date(label, installed_date)) {
+        memset(identity, 0, sizeof(*identity));
+        identity->kind = OTA_ID_WEEKLY;
+        memcpy(identity->date, installed_date, sizeof(identity->date));
+        return true;
+    }
+    return false;
+}
+
 /* -1 if installed is older, 0 if equal, 1 if newer, 2 if incomparable. */
 static int compare_installed_identity(const char * installed_label, const ota_identity_t * latest) {
     ota_identity_t installed;
-    char installed_date[11];
-    if (parse_identity(installed_label, &installed)) {
-        /* Labels may include a parenthesized build channel suffix. */
-    } else if (firmware_ota_label_date(installed_label, installed_date)) {
-        installed.kind = OTA_ID_WEEKLY;
-        memcpy(installed.date, installed_date, sizeof(installed.date));
-    } else if (installed_label && strncmp(installed_label, "Compas v", 8) == 0) {
-        char canonical[64];
-        const char * suffix = strstr(installed_label + 8, " (");
-        size_t version_len = suffix ? (size_t) (suffix - (installed_label + 8)) : strlen(installed_label + 8);
-        if (!version_len || version_len + 2 >= sizeof(canonical)) return 2;
-        canonical[0] = 'v';
-        memcpy(canonical + 1, installed_label + 8, version_len);
-        canonical[version_len + 1] = '\0';
-        if (!parse_identity(canonical, &installed)) return 2;
-    } else {
-        return 2;
-    }
+    if (!parse_installed_label(installed_label, &installed)) return 2;
     if (installed.kind != latest->kind) return 2;
     if (installed.kind == OTA_ID_WEEKLY) return strcmp(installed.date, latest->date) < 0 ? -1 :
                                                     strcmp(installed.date, latest->date) > 0 ? 1 : 0;

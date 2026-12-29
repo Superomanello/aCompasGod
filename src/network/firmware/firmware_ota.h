@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* Online OTA updates from GitHub's /releases/latest (published v* or weekly-beta
+/* Online OTA updates aCompasGod from GitHub's /releases/latest (published v*
  * releases with this board's *.upt and SHA256SUMS; fails closed, no fallback).
  * Downloads into SD/.compas/ota/, verifies size, SHA-256, and package format,
  * then moves to SD root and writes SD/.compas/ota/pending. Install re-checks

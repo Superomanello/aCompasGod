@@ -1387,6 +1387,7 @@ const i18n_entry_t i18n_entries_fi[] = {
     {"Update now", (const char * const[]){"Päivitä nyt"}, 1},
     {"Update saved. Install from firmware update > install from SD card.", (const char * const[]){"Päivitys tallennettu. Asenna kohdasta Laiteohjelmiston päivitys > Asenna SD-kortilta."}, 1},
     {"Update the entire CompásOS. Flashing firmware contains bootloader, player, kernel and drivers.", (const char * const[]){"Päivittää koko CompásOS:n. Laiteohjelmisto sisältää käynnistyslataimen, soittimen, ytimen ja ajurit."}, 1},
+    {"Update the entire aCompasGod OS. Flashing firmware contains bootloader, player, kernel and drivers.", (const char * const[]){"Päivittää koko aCompasGod OS:n. Laiteohjelmisto sisältää käynnistyslataimen, soittimen, ytimen ja ajurit."}, 1},
     {"Update the library to apply it. This may take a while.", (const char * const[]){"Päivitä kirjasto ottaaksesi muutoksen käyttöön. Tämä voi kestää hetken."}, 1},
     {"Update the player only, retaining current drivers, kernel and bootloader.", (const char * const[]){"Päivittää vain soittimen. Nykyiset ajurit, ydin ja käynnistyslatain säilyvät."}, 1},
     {"Update these plugins individually", (const char * const[]){"Päivitä nämä liitännäiset yksitellen"}, 1},

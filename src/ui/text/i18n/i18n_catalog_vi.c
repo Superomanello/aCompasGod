@@ -1387,6 +1387,7 @@ const i18n_entry_t i18n_entries_vi[] = {
     {"Update now", (const char * const[]){"Cập nhật ngay"}, 1},
     {"Update saved. Install from firmware update > install from SD card.", (const char * const[]){"Đã lưu bản cập nhật. Cài đặt từ Cập nhật firmware > Cài đặt từ thẻ SD."}, 1},
     {"Update the entire CompásOS. Flashing firmware contains bootloader, player, kernel and drivers.", (const char * const[]){"Cập nhật toàn bộ CompásOS. Firmware được ghi gồm Bootloader, Player, Kernel và Driver."}, 1},
+    {"Update the entire aCompasGod OS. Flashing firmware contains bootloader, player, kernel and drivers.", (const char * const[]){"Cập nhật toàn bộ aCompasGod OS. Firmware được ghi gồm Bootloader, Player, Kernel và Driver."}, 1},
     {"Update the library to apply it. This may take a while.", (const char * const[]){"Hãy cập nhật thư viện để áp dụng. Việc này có thể mất một lúc."}, 1},
     {"Update the player only, retaining current drivers, kernel and bootloader.", (const char * const[]){"Chỉ cập nhật Trình phát, giữ lại trình điều khiển, kernel và bộ tải khởi động hiện tại."}, 1},
     {"Update these plugins individually", (const char * const[]){"Cập nhật từng plugin này"}, 1},
