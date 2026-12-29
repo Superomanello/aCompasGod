@@ -25,8 +25,9 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+/* Наш форк: обновления по воздуху берём из релизов форка Superomanello. */
 #ifndef OTA_RELEASES_URL
-#define OTA_RELEASES_URL "https://api.github.com/repos/Starnished66/compas-player/releases/latest"
+#define OTA_RELEASES_URL "https://api.github.com/repos/Superomanello/compas-player/releases/latest"
 #endif
 #ifndef OTA_ALLOW_PRERELEASE
 #define OTA_ALLOW_PRERELEASE 0

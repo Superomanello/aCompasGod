@@ -1,11 +1,17 @@
 #include "../../../core/persistence/settings.h"
+#include "../../../core/persistence/storage_paths.h"
+#include "../../../library/browser/files/file_browser.h"
+#include "../../../library/browser/paths/library_paths.h"
 #include "../../shell/gui_navigation.h"
 #include "../../text/rendering/gui_text_input.h"
 #include "gui_zvuk_internal.h"
 
+#include <ctype.h>
+#include <errno.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
 
 static lv_obj_t * settings_screen;
 static lv_obj_t * settings_list;
@@ -14,12 +20,14 @@ static lv_obj_t * token_row;
 static lv_obj_t * show_format_row;
 static gui_popup_t zvuk_help_popup;
 static gui_popup_t zvuk_info_popup;
+static lv_obj_t * token_picker_screen;
+static file_browser_t * token_picker_browser;
 
 static const char zvuk_help_text[] =
     "Токен — это строка из личного кабинета zvuk.com, которая открывает доступ к каталогу и потокам.\n\n"
     "1. Войдите на zvuk.com в браузере и откройте инструменты разработчика (F12).\n"
     "2. Найдите в запросах к /api/v1/graphql заголовок X-Auth-Token — это и есть токен.\n"
-    "3. Вставьте его здесь или сохраните файл Zvuk/token.txt на карте памяти (путь SD/Zvuk/token.txt).\n\n"
+    "3. Вставьте его здесь, выберите .txt-файл с токеном на карте памяти или сохраните файл Zvuk/token.txt.\n\n"
     "Файл на карте памяти важнее токена, сохранённого в настройках. Токен хранится только на устройстве.";
 
 static const char zvuk_info_text[] =
@@ -80,37 +88,124 @@ static void show_format_cb(lv_event_t * e) {
     gui_pill_toggle_row_set_checked(lv_event_get_current_target(e), current_settings.zvuk_show_format);
 }
 
-static void token_prompt_done(const char * text, void * user_data) {
-    (void) user_data;
-    if (!text) return;
-    while (*text == ' ' || *text == '\t' || *text == '\n' || *text == '\r') text++;
-    char token[sizeof(current_settings.zvuk_token)];
-    snprintf(token, sizeof(token), "%s", text);
+static char *trim_token_in_place(char *s) {
+    while (*s && isspace((unsigned char) *s)) s++;
+    size_t n = strlen(s);
+    while (n > 0 && isspace((unsigned char) s[n - 1])) s[--n] = '\0';
+    return s;
+}
+
+static bool token_valid(const char *token) {
     size_t n = strlen(token);
-    while (n > 0 && (token[n - 1] == ' ' || token[n - 1] == '\t' ||
-                     token[n - 1] == '\n' || token[n - 1] == '\r'))
-        token[--n] = '\0';
-    if (n == 0) return;
-    if (n < 8 || n >= sizeof(token)) {
-        show_error_toast("Неверный формат токена");
-        return;
-    }
+    if (n < 8 || n >= sizeof(current_settings.zvuk_token)) return false;
     for (size_t i = 0; i < n; i++) {
         unsigned char c = (unsigned char) token[i];
-        if (c <= 0x20 || c >= 0x7F) {
-            show_error_toast("Неверный формат токена");
-            return;
-        }
+        if (c <= 0x20 || c >= 0x7F) return false;
+    }
+    return true;
+}
+
+/* Токен всегда сохраняем и в Zvuk/token.txt: файл важнее настроек, поэтому
+ * иначе старый файл на карте перекрывал бы только что выбранный токен. */
+static bool token_write_file(const char *token) {
+    char dir[512];
+    snprintf(dir, sizeof(dir), "%s", storage_sd_path("Zvuk"));
+    if (mkdir(dir, 0755) != 0 && errno != EEXIST) return false;
+    char path[512];
+    snprintf(path, sizeof(path), "%s", storage_sd_path("Zvuk/token.txt"));
+    FILE *f = fopen(path, "wb");
+    if (!f) return false;
+    bool ok = fputs(token, f) >= 0 && fputc('\n', f) != EOF;
+    if (fclose(f) != 0) ok = false;
+    return ok;
+}
+
+static bool token_save(const char *token) {
+    if (!token_write_file(token) && zvuk_token_file_present()) {
+        show_error_toast("Не удалось записать Zvuk/token.txt");
+        return false;
     }
     snprintf(current_settings.zvuk_token, sizeof(current_settings.zvuk_token), "%s", token);
     settings_save_async(&current_settings);
     token_row_update();
-    show_info_toast("Токен сохранён");
+    return true;
+}
+
+static bool token_read_from_file(const char *path, char *out, size_t out_size) {
+    FILE *f = fopen(path, "rb");
+    if (!f) return false;
+    char buf[ZVUK_TOKEN_MAX * 2];
+    size_t n = fread(buf, 1, sizeof(buf) - 1, f);
+    fclose(f);
+    buf[n] = '\0';
+    char *tok = trim_token_in_place(buf);
+    if (!token_valid(tok) || strlen(tok) >= out_size) return false;
+    snprintf(out, out_size, "%s", tok);
+    return true;
+}
+
+static void token_prompt_done(const char * text, void * user_data) {
+    (void) user_data;
+    if (!text) return;
+    char token[sizeof(current_settings.zvuk_token)];
+    snprintf(token, sizeof(token), "%s", text);
+    char *clean = trim_token_in_place(token);
+    if (!*clean) return;
+    if (!token_valid(clean)) {
+        show_error_toast("Неверный формат токена");
+        return;
+    }
+    if (token_save(clean)) show_info_toast("Токен сохранён");
 }
 
 static void token_row_cb(lv_event_t * e) {
     if (lv_event_get_code(e) != LV_EVENT_CLICKED) return;
     show_text_entry("Токен Звука", "", true, false, token_prompt_done, NULL);
+}
+
+/* ---- выбор файла с токеном на карте памяти ---- */
+
+static void token_picker_back_cb(lv_event_t * e) {
+    if (lv_event_get_code(e) != LV_EVENT_CLICKED) return;
+    if (!token_picker_browser || !file_browser_go_up_for_screen(token_picker_screen)) nav_pop();
+}
+
+static void token_picker_file_cb(const char *path) {
+    if (!path || !*path) return;
+    char token[sizeof(current_settings.zvuk_token)];
+    if (!token_read_from_file(path, token, sizeof(token))) {
+        show_error_toast("В файле нет корректного токена");
+        return;
+    }
+    if (!token_save(token)) return;
+    show_info_toast("Токен загружен из файла");
+    nav_pop();
+}
+
+static bool token_picker_build(void) {
+    if (token_picker_screen) return true;
+    lv_obj_t *scr = lv_obj_create(NULL);
+    if (!scr) return false;
+    lv_obj_add_style(scr, &style_theme_screen_bg, 0);
+    build_screen_header(scr, "Звук: файл токена", token_picker_back_cb, NULL, NULL);
+    file_browser_options_t options = { .on_pick_file = token_picker_file_cb };
+    token_picker_browser = file_browser_create(scr, MUSIC_ROOT_DIR, &options);
+    if (!token_picker_browser) {
+        lv_obj_delete(scr);
+        return false;
+    }
+    finalize_screen_navigation(scr);
+    token_picker_screen = scr;
+    return true;
+}
+
+static void token_file_row_cb(lv_event_t * e) {
+    if (lv_event_get_code(e) != LV_EVENT_CLICKED) return;
+    if (!token_picker_build() || !file_browser_open_dir(token_picker_browser, MUSIC_ROOT_DIR)) {
+        show_error_toast("Не удалось открыть карту памяти");
+        return;
+    }
+    nav_push(token_picker_screen);
 }
 
 static void test_token_cb(lv_event_t * e) {
@@ -166,8 +261,9 @@ static void settings_build_screen(void) {
     add_section_header(settings_list, "Аккаунт");
     token_row = add_pill_chevron_row(settings_list, "Токен: не задан", token_row_cb);
     token_row_update();
+    add_pill_chevron_row(settings_list, "Выбрать файл с токеном", token_file_row_cb);
     add_wrapped_section_header(settings_list,
-        "Токен можно не вводить, а положить файлом Zvuk/token.txt на карту памяти — он важнее сохранённого.");
+        "Токен можно ввести вручную, выбрать .txt-файл на карте памяти или положить его в Zvuk/token.txt — файл важнее сохранённого.");
     add_pill_chevron_row(settings_list, "Проверить токен", test_token_cb);
     add_section_header(settings_list, "Справка");
     add_pill_chevron_row(settings_list, "Как получить токен", help_row_cb);
@@ -183,6 +279,9 @@ void gui_zvuk_settings_build(void) {
 }
 
 void gui_zvuk_settings_delete(void) {
+    if (token_picker_screen) gui_navigation_remove_screen_instances(&token_picker_screen, 1);
+    ui_delete(&token_picker_screen);
+    token_picker_browser = NULL;
     ui_delete(&settings_screen);
     settings_list = NULL;
     memset(quality_options, 0, sizeof(quality_options));
