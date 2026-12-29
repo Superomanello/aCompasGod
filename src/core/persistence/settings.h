@@ -194,6 +194,13 @@ typedef struct {
     } subsonic_saved[SETTINGS_SUBSONIC_SAVED_MAX];
     int subsonic_saved_count;
 
+    /* Zvuk (zvuk.com) streaming service. A token in <SD>/Zvuk/token.txt takes
+     * priority over zvuk_token. Quality: 0 FLAC where available (MP3 fallback),
+     * 1 MP3 320, 2 MP3 128. */
+    char zvuk_token[128];
+    int zvuk_quality;
+    bool zvuk_show_format;
+
     /* Local Cirrus DAC controls. Filter enum 0..3; NOS disables the
      * interpolation filter. DRE defaults on to match the R3 Pro II codec. */
     int dac_filter;

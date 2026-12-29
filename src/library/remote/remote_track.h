@@ -86,6 +86,9 @@ bool remote_track_stream_is_fresh(const char *path);
 bool remote_track_stream_prefetch(const char *path, uint64_t generation);
 bool remote_track_stream_wait(const char *path, uint64_t generation, remote_track_meta_t *out);
 bool remote_track_stream_take_request(remote_stream_request_t *out);
+/* Same as remote_track_stream_take_request() but only for queued requests whose
+ * track belongs to `provider`; other providers' requests stay queued. */
+bool remote_track_stream_take_request_provider(const char *provider, remote_stream_request_t *out);
 bool remote_track_stream_provide(uintptr_t owner, uint64_t request_id,
                                  const remote_track_meta_t *stream, const char *error);
 void remote_track_stream_cancel_owner(uintptr_t owner);

@@ -124,6 +124,9 @@ static const pfield_t plain_fields[] = {
     PF("subsonic_username", PF_STR, subsonic_username),
     PF("subsonic_password", PF_STR, subsonic_password),
     PF("subsonic_verify_tls", PF_BOOL, subsonic_verify_tls),
+    PF("zvuk_token", PF_STR, zvuk_token),
+    PF("zvuk_quality", PF_INT, zvuk_quality),
+    PF("zvuk_show_format", PF_BOOL, zvuk_show_format),
     PF("bt_volume_sync", PF_BOOL, bt_volume_sync_enabled),
     PF("bt_dac_mode", PF_BOOL, bt_dac_mode_enabled),
     PF("dac_nos", PF_BOOL, dac_nos),
@@ -438,6 +441,9 @@ static void set_connection_defaults(player_settings_t * out) {
     out->subsonic_download_layout = 0;
     memset(out->subsonic_saved, 0, sizeof(out->subsonic_saved));
     out->subsonic_saved_count = 0;
+    out->zvuk_token[0] = '\0';
+    out->zvuk_quality = 0;
+    out->zvuk_show_format = true;
     out->bt_volume_sync_enabled = true;
     out->dac_filter = 0;
     out->dac_nos = false;
@@ -1005,6 +1011,7 @@ static void clamp_loaded_settings(player_settings_t * out, const settings_load_s
     if (out->brightness_percent < 0 || out->brightness_percent > 100) out->brightness_percent = 80;
     if (out->resume_mode < 0 || out->resume_mode > 2) out->resume_mode = 0;
     if (out->play_pause_button_mode < 0 || out->play_pause_button_mode > 2) out->play_pause_button_mode = 0;
+    if (out->zvuk_quality < 0 || out->zvuk_quality > 2) out->zvuk_quality = 0;
 
     out->screen_timeout_seconds = nearest_step(out->screen_timeout_seconds, SCREEN_TIMEOUT_STEPS, SCREEN_TIMEOUT_STEP_COUNT);
     out->screen_dim_delay_seconds = nearest_step(out->screen_dim_delay_seconds, SCREEN_DIM_DELAY_STEPS, SCREEN_DIM_DELAY_STEP_COUNT);

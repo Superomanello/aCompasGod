@@ -17,6 +17,7 @@
 #include "../lua/plugin_lua_runtime.h"
 #include "plugin_internal.h"
 #include "../lifecycle/plugin_disabled_list.h"
+#include "../../library/remote/zvuk/zvuk_resolve.h"
 #include "../../hardware/input/hw_buttons.h"
 #include "../../ui/appearance/gui_themes.h"
 #include "../../ui/assets/assets.h"
@@ -733,10 +734,15 @@ void plugin_manager_deinit(void) {
 }
 
 void plugin_manager_dispatch_remote_streams(void) {
+    /* Built-in Zvuk requests are served by the native resolver first: the Lua
+     * poller below would otherwise treat the native owner token as an
+     * unknown plugin state and fail them. */
+    zvuk_resolve_poll();
     plugin_remote_stream_poll();
 }
 
 void plugin_manager_poll(void) {
+    zvuk_resolve_poll();
     plugin_remote_stream_poll();
     plugin_output_poll();
     plugin_archive_bindings_poll(plugin_call, plugin_state_frozen);

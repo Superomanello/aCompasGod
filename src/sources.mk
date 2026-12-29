@@ -159,6 +159,7 @@ APP_SRCS = \
     src/library/remote/subsonic/subsonic_covers.c \
     src/library/remote/subsonic/subsonic_refresh.c \
     src/library/remote/subsonic/subsonic_saved_servers.c \
+    src/library/remote/zvuk/zvuk_resolve.c \
     src/library/sacd/sacd_iso.c \
     src/library/tagcache/core/tagcache.c \
     src/library/tagcache/core/tagcache_commit.c \
@@ -217,6 +218,11 @@ APP_SRCS = \
     src/network/security/ca_bundle.c \
     src/network/services/dlna_control.c \
     src/network/services/subsonic_client.c \
+    src/network/services/zvuk_api.c \
+    src/network/services/zvuk_api_catalog.c \
+    src/network/services/zvuk_api_mutations.c \
+    src/network/services/zvuk_api_spoken.c \
+    src/network/services/zvuk_client.c \
     src/network/store/catalog/catalog_source_cache.c \
     src/network/store/catalog/emulator_store.c \
     src/network/store/plugins/plugin_store.c \

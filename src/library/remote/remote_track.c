@@ -292,15 +292,15 @@ void remote_track_stream_adopt_owner(const char *plugin_id, uintptr_t owner) {
     pthread_mutex_unlock(&remote_track_mutex);
 }
 
-bool remote_track_stream_take_request(remote_stream_request_t *out) {
-    if (!out) return false;
-    pthread_once(&stream_once, stream_init);
-    pthread_mutex_lock(&remote_track_mutex);
-    expire_slots_locked();
+/* Takes the oldest queued request; provider NULL matches any provider, a name
+ * restricts to that one so a built-in resolver can serve its own tracks before
+ * the Lua poller (which would otherwise pick them up as unknown owners). */
+static bool take_request_locked(const char *provider, remote_stream_request_t *out) {
     for (int i = 0; i < STREAM_REQUEST_SLOTS; ++i) {
         stream_slot_t *s = &stream_slots[i];
         if (s->state != SLOT_QUEUED) continue;
         int ix = find_meta_locked(s->path);
+        if (ix >= 0 && provider && strcmp(remote_track_table[ix].provider, provider) != 0) continue;
         if (ix < 0 || !remote_track_table[ix].resolver_owner) {
             s->state = SLOT_FAILED; snprintf(s->error, sizeof(s->error), N_("The streaming plugin is not available")); continue;
         }
@@ -309,11 +309,29 @@ bool remote_track_stream_take_request(remote_stream_request_t *out) {
         out->owner = remote_track_table[ix].resolver_owner;
         snprintf(out->provider, sizeof(out->provider), "%s", remote_track_table[ix].provider);
         snprintf(out->track_id, sizeof(out->track_id), "%s", remote_track_table[ix].track_id);
-        pthread_mutex_unlock(&remote_track_mutex);
         return true;
     }
-    pthread_mutex_unlock(&remote_track_mutex);
     return false;
+}
+
+bool remote_track_stream_take_request(remote_stream_request_t *out) {
+    if (!out) return false;
+    pthread_once(&stream_once, stream_init);
+    pthread_mutex_lock(&remote_track_mutex);
+    expire_slots_locked();
+    bool taken = take_request_locked(NULL, out);
+    pthread_mutex_unlock(&remote_track_mutex);
+    return taken;
+}
+
+bool remote_track_stream_take_request_provider(const char *provider, remote_stream_request_t *out) {
+    if (!out || !provider || !provider[0]) return false;
+    pthread_once(&stream_once, stream_init);
+    pthread_mutex_lock(&remote_track_mutex);
+    expire_slots_locked();
+    bool taken = take_request_locked(provider, out);
+    pthread_mutex_unlock(&remote_track_mutex);
+    return taken;
 }
 
 bool remote_track_stream_provide(uintptr_t owner, uint64_t request_id, const remote_track_meta_t *stream, const char *error) {
