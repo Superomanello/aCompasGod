@@ -207,13 +207,3 @@
      }
  }
 
-@@ -8701,9 +8699,6 @@
-   - Fix an underflow error with badly formed ADPCM encoded files.
-   - Fix an underflow error with badly formed W64 files.
-   - Fix an error when converting from >32 bit samples to s16/f32/s32 on big-endian architectures.
--  - Fix an error with conversion from u8, 16, alaw and mulaw to s32.
--  - Fix an error with AIFF files with an unusual bit depth.
--  - Fix some NaN conversion errors when converting from floating point to s16 and s32.
-   - Add some bound checking when processing metadata chunks.
-
- v0.14.5 - 2026-03-03
