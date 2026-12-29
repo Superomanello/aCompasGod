@@ -46,119 +46,6 @@ jobs:
       - name: Install verified MIPS musl toolchain
         run: |
           set -euo pipefail
-          toolchain_dir="\$(compas-player/scripts/tools/toolchain/install_mips_toolchain.sh "\$RUNNER_TEMP")"
-          echo "\$toolchain_dir/bin" >> "\$GITHUB_PATH"
-
-      - name: Download and verify build inputs
-        run: |
-          set -euo pipefail
-          mkdir -p inputs/base inputs/ssc/usr/bin inputs/ssc/usr/libexec/bluetooth
-          curl -fL --retry 3 -o inputs/base/r1.upt \
-            https://github.com/Starnished66/compas-player/releases/download/staging-image-base/r1.upt
-          (cd inputs/base && grep -E '  r1\\.upt\$' ../../firmware/firmware/inputs.sha256 | sha256sum --check)
-          while read -r asset dest; do
-            curl -fL --retry 3 -o "inputs/ssc/\$dest" \
-              "https://github.com/Starnished66/compas-firmware/releases/download/build-inputs/\$asset"
-            chmod 0755 "inputs/ssc/\$dest"
-          done <<'EOF'
-          bluealsad usr/bin/bluealsad
-          bluetoothd usr/libexec/bluetooth/bluetoothd
-          obexd usr/libexec/bluetooth/obexd
-          EOF
-          (cd inputs/ssc && sha256sum --check ../../firmware/firmware/ssc-overlay.sha256)
-
-      - name: Build r1.upt
-        env:
-          COMPAS_PLAYER_DIR: ${{ github.workspace }}/compas-player
-          BASE_DIR: ${{ github.workspace }}/inputs/base
-          SSC_OVERLAY_DIR: ${{ github.workspace }}/inputs/ssc
-          OUT_DIR: ${{ github.workspace }}/release
-          RELEASE_LABEL: Compas v${{ inputs.version }}
-          TMPDIR: ${{ runner.temp }}
-          BOARDS: r1
-        run: |
-          set -euo pipefail
-          export JOBS="\$(nproc)"
-          firmware/scripts/build/firmware/build_all_upt.sh
-
-      - name: Verify package
-        run: |
-          set -euo pipefail
-          cd release
-          ls -l
-          sha256sum --check SHA256SUMS
-          size=\$(stat -c%s r1.upt)
-          echo "r1.upt size: \$size bytes"
-          test "\$size" -le \$((45 * 1024 * 1024))
-          file r1.upt compas_player
-
-      - name: Upload r1.upt
-        uses: actions/upload-artifact@v4
-        with:
-          name: r1-upt
-          if-no-files-found: error
-          retention-days: 7
-          path: |
-            release/r1.upt
-            release/compas_player
-            release/SHA256SUMS
-
-      - name: Publish GitHub release for OTA updates
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: v${{ inputs.version }}
-        run: |
-          set -euo pipefail
-          if gh release view "\$TAG" >/dev/null 2>&1; then
-            gh release delete "\$TAG" --yes --cleanup-tag
-          fi
-          gh release create "\$TAG" release/r1.upt release/compas_player release/SHA256SUMS \
-            --target "\$GITHUB_SHA" \
-            --title "Compas \$TAG (Zvuk)" \
-            --notes "CompasOS со встроенным Звуком: FLAC/MP3, каталог, скачивание, выбор файла с токеном и обновления по воздуху через GitHub."
-name: Build r1.upt
-
-on:
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
-concurrency:
-  group: r1-upt-${{ github.ref }}
-  cancel-in-progress: true
-
-jobs:
-  build:
-    name: Build r1.upt
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    steps:
-      - name: Check out player
-        uses: actions/checkout@v4
-        with:
-          path: compas-player
-          persist-credentials: false
-
-      - name: Check out firmware
-        uses: actions/checkout@v4
-        with:
-          repository: Starnished66/compas-firmware
-          ref: 69c2fa4bf42d6432a1861f8f8367b16cdeab36e9
-          path: firmware
-          submodules: true
-          persist-credentials: false
-
-      - name: Install build and repack tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends \
-            build-essential cmake curl file genisoimage git patch \
-            p7zip-full pkg-config python3 python3-pil squashfs-tools xz-utils
-
-      - name: Install verified MIPS musl toolchain
-        run: |
-          set -euo pipefail
           toolchain_dir="$(compas-player/scripts/tools/toolchain/install_mips_toolchain.sh "$RUNNER_TEMP")"
           echo "$toolchain_dir/bin" >> "$GITHUB_PATH"
 
@@ -186,7 +73,7 @@ jobs:
           BASE_DIR: ${{ github.workspace }}/inputs/base
           SSC_OVERLAY_DIR: ${{ github.workspace }}/inputs/ssc
           OUT_DIR: ${{ github.workspace }}/release
-          RELEASE_LABEL: Weekly Beta 2026-12-29
+          RELEASE_LABEL: Compas v${{ inputs.version }}
           TMPDIR: ${{ runner.temp }}
           BOARDS: r1
         run: |
@@ -215,3 +102,17 @@ jobs:
             release/r1.upt
             release/compas_player
             release/SHA256SUMS
+
+      - name: Publish GitHub release for OTA updates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release delete "$TAG" --yes --cleanup-tag
+          fi
+          gh release create "$TAG" release/r1.upt release/compas_player release/SHA256SUMS \
+            --target "$GITHUB_SHA" \
+            --title "Compas $TAG (Zvuk)" \
+            --notes "CompasOS со встроенным Звуком: FLAC/MP3, каталог, скачивание, выбор файла с токеном и обновления по воздуху через GitHub."
