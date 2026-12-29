@@ -108,6 +108,10 @@ typedef struct {
      * pointer while the playback thread copies decoder_t by value when it
      * promotes the next track (cur_dec = nxt_dec). */
     struct net_mp3_reader * net_mp3;
+    /* Heap-owned virtual FLAC view over an FLAC-in-MP4 HTTP stream. Kept as
+     * a pointer because decoder_t is copied by value during promotion; the
+     * dr_flac callbacks hold this address, not the decoder. */
+    struct mp4_flac_stream * net_flac_mp4;
 
     /* The local file of a FLAC, WAV, AIFF or DSD decoder, kept for the decoder
      * lifetime. The audio thread claims it for read-ahead while this decoder

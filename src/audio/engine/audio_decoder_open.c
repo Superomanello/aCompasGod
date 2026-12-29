@@ -3,6 +3,7 @@
 #include "audio_helpers.h"
 #include "../../ui/text/i18n/i18n.h"
 #include "../demux/mp4/mp4_demux.h"
+#include "../demux/mp4/mp4_flac_stream.h"
 #include "../demux/caf/caf_demux.h"
 #include "../demux/ape/ape_demux.h"
 #include "../decoders/ogg/ogg_probe.h"
@@ -324,8 +325,11 @@ static bool net_resolve_format(decoder_t * dec, const char * path, bool remote,
     const char * content_type = http_stream_content_type(dec->net_stream);
     if (remote) {
         /* An MP4 media type still selects the container when the plugin
-         * named a different codec. audio/aac does not, matching before. */
-        is_mp4 = content_type_is_mp4(content_type);
+         * named a different codec. audio/aac does not, matching before.
+         * A plugin that named FLAC keeps the FLAC path even when the CDN
+         * wraps it in MP4 (Zvuk does): open_network_flac() then selects the
+         * streaming FLAC-in-MP4 unwrapper. */
+        is_mp4 = !is_flac && content_type_is_mp4(content_type);
     } else if (!fragment_specific && !path_specific) {
         if (strncasecmp(content_type, "audio/aac", 9) == 0) is_aac = true;
         else if (content_type_is(content_type, "audio/flac") ||
@@ -431,12 +435,66 @@ static bool open_network_aac(decoder_t * dec, bool remote, const remote_track_me
     return true;
 }
 
+static size_t mp4_flac_read_cb(void * user_data, void * buf, size_t n) {
+    return mp4_flac_stream_read((mp4_flac_stream_t *) user_data, buf, n);
+}
+
+static drflac_bool32 mp4_flac_seek_cb(void * user_data, int offset, drflac_seek_origin origin) {
+    int whence = origin == DRFLAC_SEEK_SET   ? SEEK_SET
+                 : origin == DRFLAC_SEEK_END ? SEEK_END
+                                             : SEEK_CUR;
+    return mp4_flac_stream_seek((mp4_flac_stream_t *) user_data, offset, whence)
+               ? DRFLAC_TRUE : DRFLAC_FALSE;
+}
+
+static drflac_bool32 mp4_flac_tell_cb(void * user_data, drflac_int64 * cursor) {
+    if (!cursor) return DRFLAC_FALSE;
+    int64_t pos = mp4_flac_stream_tell((mp4_flac_stream_t *) user_data);
+    if (pos < 0) return DRFLAC_FALSE;
+    *cursor = pos;
+    return DRFLAC_TRUE;
+}
+
+/* FLAC-in-MP4 has no ordinary FLAC signature at byte 0, so the media type or
+ * the leading `ftyp` box decides. Checking the bytes keeps providers that
+ * label the response generically working too. */
+static bool network_stream_is_mp4(decoder_t * dec) {
+    if (!dec->seekable) return false;
+    if (content_type_is_mp4(http_stream_content_type(dec->net_stream))) return true;
+    int64_t start = http_stream_tell(dec->net_stream);
+    if (start < 0) return false;
+    if (start != 0 && !http_stream_seek(dec->net_stream, 0, SEEK_SET)) return false;
+    unsigned char header[12];
+    size_t got = 0;
+    while (got < sizeof(header)) {
+        size_t r = http_stream_read(dec->net_stream, header + got, sizeof(header) - got);
+        if (!r) break;
+        got += r;
+    }
+    bool is_mp4 = got == sizeof(header) && memcmp(header + 4, "ftyp", 4) == 0;
+    if (!http_stream_seek(dec->net_stream, start, SEEK_SET)) return false;
+    return is_mp4;
+}
+
 static bool open_network_flac(decoder_t * dec, bool remote, const remote_track_meta_t * m) {
     dec->type = DECODER_FLAC;
-    dec->as.flac = drflac_open(stream_read_cb, flac_stream_seek_cb,
-                               dec->seekable ? flac_stream_tell_cb : NULL, dec->net_stream, NULL);
-    if (!dec->as.flac) {
-        return net_open_fail(dec);
+    if (network_stream_is_mp4(dec)) {
+        mp4_flac_stream_t * mp4 = mp4_flac_stream_open(dec->net_stream);
+        if (!mp4) return net_open_fail(dec);
+        dec->net_flac_mp4 = mp4;
+        dec->as.flac = drflac_open(mp4_flac_read_cb, mp4_flac_seek_cb,
+                                   mp4_flac_tell_cb, mp4, NULL);
+        if (!dec->as.flac) {
+            mp4_flac_stream_close(mp4);
+            dec->net_flac_mp4 = NULL;
+            return net_open_fail(dec);
+        }
+    } else {
+        dec->as.flac = drflac_open(stream_read_cb, flac_stream_seek_cb,
+                                   dec->seekable ? flac_stream_tell_cb : NULL, dec->net_stream, NULL);
+        if (!dec->as.flac) {
+            return net_open_fail(dec);
+        }
     }
     dec->channels = dec->as.flac->channels;
     dec->sample_rate = dec->as.flac->sampleRate;

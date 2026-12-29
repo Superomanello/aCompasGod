@@ -3,6 +3,7 @@
 #include "audio_helpers.h"
 #include "../../ui/text/i18n/i18n.h"
 #include "../demux/mp4/mp4_demux.h"
+#include "../demux/mp4/mp4_flac_stream.h"
 #include "../demux/ape/ape_demux.h"
 #include "../decoders/ogg/ogg_probe.h"
 #include "../effects/peq.h"
@@ -267,6 +268,7 @@ void decoder_close(decoder_t * dec) {
     switch (dec->type) {
         case DECODER_FLAC:
             if (dec->as.flac) { drflac_close(dec->as.flac); dec->as.flac = NULL; }
+            if (dec->net_flac_mp4) { mp4_flac_stream_close(dec->net_flac_mp4); dec->net_flac_mp4 = NULL; }
             if (dec->net_stream) { http_stream_close(dec->net_stream); dec->net_stream = NULL; }
             break;
         case DECODER_MP3:

@@ -23,6 +23,7 @@ APP_SRCS = \
     src/audio/demux/ape/ape_demux.c \
     src/audio/demux/caf/caf_demux.c \
     src/audio/demux/mp4/mp4_demux.c \
+    src/audio/demux/mp4/mp4_flac_stream.c \
     src/audio/effects/biquad_cookbook.c \
     src/audio/effects/mseb.c \
     src/audio/effects/peq.c \
