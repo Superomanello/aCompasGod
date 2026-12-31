@@ -62,6 +62,8 @@ void gui_library_apply_sorting(gui_library_sort_scope_t scope);
 int albums_fetch_page(void * ctx, int offset, int count, compact_list_page_row_t out_rows[]);
 /* Full displayed Albums row count, including rating section headers when active. */
 int gui_library_albums_paged_total(int normal_count);
+/* Switches the Albums screen from grid to list (search always runs on the list). */
+void gui_library_albums_grid_to_list(void);
 void gui_library_open_albums(void);
 /* Opens a native Music menu entry (UI_MUSIC_*). */
 void gui_library_open_music_page(int id);

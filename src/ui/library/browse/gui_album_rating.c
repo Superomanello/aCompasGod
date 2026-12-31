@@ -1,4 +1,5 @@
 #include "gui_library_internal.h"
+#include "gui_album_grid.h"
 #include "gui_rating_rows.h"
 #include "../library_selection_snapshot.h"
 #include "../../../library/remote/remote_state.h"
@@ -45,6 +46,36 @@ int albums_rating_total(void) {
         return albums;
     }
     return rating_visible_row_count(order.count, order.sections);
+}
+
+/* Число альбомов в снимке оценок (без заголовков секций); -1, если снимок не активен. */
+int albums_rating_album_total(void) {
+    if (!albums_rating_active()) return -1;
+    pthread_mutex_lock(&order_mutex);
+    int count = rating_enabled && order.loaded ? order.count : -1;
+    pthread_mutex_unlock(&order_mutex);
+    return count;
+}
+
+/* Номер строки albums_fetch_page() для альбома номер `album_cell` (пропуская заголовки секций). */
+int albums_rating_album_logical_row(int album_cell) {
+    if (album_cell < 0 || !albums_rating_active()) return -1;
+    pthread_mutex_lock(&order_mutex);
+    int row = 0, pos = 0, result = -1;
+    if (rating_enabled && order.loaded) {
+        for (int s = SONG_RATING_MAX_STARS; s >= 0; s--) {
+            int count = order.sections[s];
+            if (!count) continue;
+            if (album_cell >= pos && album_cell < pos + count) {
+                result = row + 1 + (album_cell - pos);
+                break;
+            }
+            row += 1 + count;
+            pos += count;
+        }
+    }
+    pthread_mutex_unlock(&order_mutex);
+    return result;
 }
 
 bool albums_rating_resolve_row(int row, group_row_t *out) {
@@ -119,9 +150,11 @@ static bool rating_visible(void) {
 
 static void rating_landed(bool first) {
     rearm_library_list(albums_list, albums_fetch_page, albums_rating_total());
+    gui_album_grid_rearm(albums_grid);
     if (first && !library_search_is_active(SEARCH_BINDING_ALBUMS)) {
         lv_obj_update_layout(albums_list);
         lv_obj_scroll_to_y(albums_list, 0, LV_ANIM_OFF);
+        gui_album_grid_scroll_to_top(albums_grid);
     }
     refresh_now_playing_indicators();
 }
@@ -136,4 +169,5 @@ void albums_rating_rearm(void) {
     metadata_db_get_group_counts(&artists, &album_artists, &count);
     rearm_library_list(albums_list, albums_fetch_page,
                        albums_rating_active() ? albums_rating_total() : count);
+    gui_album_grid_rearm(albums_grid);
 }

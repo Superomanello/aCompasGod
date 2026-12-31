@@ -297,6 +297,7 @@ APP_SRCS = \
     src/ui/input/touch_feel.c \
     src/ui/library/browse/gui_album_cover.c \
     src/ui/library/browse/gui_album_facts.c \
+    src/ui/library/browse/gui_album_grid.c \
     src/ui/library/browse/gui_album_header.c \
     src/ui/library/browse/gui_album_probe.c \
     src/ui/library/browse/gui_album_rating.c \

@@ -363,6 +363,7 @@ typedef struct {
     bool file_sort_reverse;
     int album_sort_mode; /* 0 Name, 1 Recently Added, 2 Release Year, 3 Album Artist then Year, 8 Rating (highest first). */
     bool album_sort_reverse;
+    int album_view_mode; /* Albums screen: 0 list, 1 grid. */
     bool all_songs_sort_reverse;
     int all_songs_sort_mode; /* 0: title, 1: rating. */
     int artist_albums_sort_mode; /* Ordering within an Artist's Albums view. */

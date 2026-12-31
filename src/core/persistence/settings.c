@@ -500,6 +500,7 @@ static void set_library_defaults(player_settings_t * out) {
     out->file_sort_reverse = false;
     out->album_sort_mode = 0;
     out->album_sort_reverse = false;
+    out->album_view_mode = 0;
     out->all_songs_sort_mode = 0;
     out->all_songs_sort_reverse = false;
     out->artist_albums_sort_mode = 0;
@@ -865,7 +866,8 @@ static bool parse_library_key(player_settings_t * out, settings_load_state_t * l
         out->album_sort_reverse = strcmp(value, "1") == 0;
     } else if (strcmp(key, "album_sort_mode") == 0) {
         out->album_sort_mode = parse_album_sort_setting(value);
-    } else if (strcmp(key, "all_songs_sort_mode") == 0) {
+    } else if (strcmp(key, "album_view_mode") == 0) out->album_view_mode = atoi(value) == 1;
+    else if (strcmp(key, "all_songs_sort_mode") == 0) {
         out->all_songs_sort_mode = strcmp(value, "1") == 0;
     } else if (strcmp(key, "artist_albums_sort_mode") == 0) {
         out->artist_albums_sort_mode = strcmp(value, "1") == 0 ? 1 : (strcmp(value, "2") == 0 ? 2 : 0);
@@ -1161,6 +1163,7 @@ static void write_library_order(FILE * f, const player_settings_t * settings) {
     fprintf(f, "file_sort_mode=%d\n", settings->file_sort_mode == 1 ? 1 : 0);
     fprintf(f, "album_sort_mode=%d\n", album_sort_mode_valid(settings->album_sort_mode) ? settings->album_sort_mode : 0);
     fprintf(f, "album_sort_reverse=%d\n", album_sort_mode_has_reverse(settings->album_sort_mode) && settings->album_sort_reverse ? 1 : 0);
+    fprintf(f, "album_view_mode=%d\n", settings->album_view_mode == 1 ? 1 : 0);
     fprintf(f, "all_songs_sort_mode=%d\n", settings->all_songs_sort_mode == 1);
     fprintf(f, "artist_albums_sort_mode=%d\n", settings->artist_albums_sort_mode >= 0 && settings->artist_albums_sort_mode <= 2 ? settings->artist_albums_sort_mode : 0);
     fprintf(f, "album_artist_albums_sort_mode=%d\n", settings->album_artist_albums_sort_mode >= 0 && settings->album_artist_albums_sort_mode <= 2 ? settings->album_artist_albums_sort_mode : 0);

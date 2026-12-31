@@ -1,5 +1,6 @@
 /* The Songs page shared by albums, artists, genres and playlists: state, entries, play actions, probes, search and in-place refresh. */
 #include "../../text/i18n/i18n.h"
+#include "gui_album_grid.h"
 #include "gui_album_header.h"
 #include "gui_artist_data.h"
 #include "gui_artist_page.h"
@@ -485,6 +486,9 @@ static void start_group_probe(void) {
 void gui_library_poll_track_probes(void) {
     bool artist_visible = artist_albums_screen && lv_screen_active() == artist_albums_screen &&
                           group_probe_storage_available && backlight_screen_is_on();
+    bool albums_visible = albums_list && lv_screen_active() == lv_obj_get_screen(albums_list) &&
+                          backlight_screen_is_on();
+    gui_album_grid_poll(albums_grid, albums_visible);
     gui_artist_data_poll(artist_visible);
     if (artist_albums_list && gui_artist_page_poll(artist_albums_list, artist_visible) &&
         !compact_list_rederive_cached(artist_albums_list, artist_album_rederive_row, NULL))
@@ -774,6 +778,7 @@ void forget_deleted_library_lists(void) {
     for (size_t i = 0; i < sizeof(dead) / sizeof(dead[0]); ++i)
         if (dead[i]) library_thumbnails_forget_list(dead[i]);
     all_songs_list = artists_list = albums_list = album_artist_list = recently_added_list = NULL;
+    albums_grid = NULL;
     all_songs_bar = (songs_bar_t) { 0 };
     recent_bar = (songs_bar_t) { 0 };
 }

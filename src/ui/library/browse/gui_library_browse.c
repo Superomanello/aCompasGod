@@ -4,9 +4,11 @@
 #include "gui_library_internal.h"
 #include "../../shell/gui_notifications.h"
 #include "../../shell/gui_navigation.h"
+#include "gui_album_grid.h"
 #include "gui_album_header.h"
 #include "gui_album_view.h"
 #include "gui_library.h"
+#include "../library_az_index.h"
 #include "../../network/subsonic/gui_subsonic.h"
 #include "../../widgets/builders/gui_play_bar.h"
 #include "gui_artist_data.h"
@@ -940,6 +942,40 @@ static void albums_sort_cb(lv_event_t * e) {
     gui_settings_open_sorting(GUI_LIBRARY_SORT_ALBUMS);
 }
 
+static lv_obj_t * albums_view_btn = NULL;
+
+/* Переключает «список / сетка» на экране «Альбомы»: скрывает один вид и показывает другой. */
+static void albums_apply_view_mode(bool update_strip) {
+    if (!albums_list) return;
+    bool grid = current_settings.album_view_mode == 1 && albums_grid;
+    if (albums_grid) gui_album_grid_set_visible(albums_grid, grid);
+    if (grid) lv_obj_add_flag(albums_list, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_remove_flag(albums_list, LV_OBJ_FLAG_HIDDEN);
+    if (albums_view_btn) gui_album_grid_build_glyph(albums_view_btn, !grid);
+    if (!update_strip) return;
+    lv_obj_t * scr = lv_obj_get_screen(albums_list);
+    lv_obj_t * strip = scr ? library_az_index_strip_for_screen(scr) : NULL;
+    if (strip) library_az_index_set_strip_visible(strip, library_az_index_list_allowed(albums_list));
+}
+
+/* Поиск по альбомам всегда идёт по списку: из режима сетки переключаем экран на список. */
+void gui_library_albums_grid_to_list(void) {
+    if (current_settings.album_view_mode != 1) return;
+    current_settings.album_view_mode = 0;
+    settings_save_async(&current_settings);
+    albums_apply_view_mode(false);
+}
+
+static void albums_view_toggle_cb(lv_event_t * e) {
+    if (lv_event_get_code(e) != LV_EVENT_CLICKED) return;
+    if (!albums_list || library_search_is_active(SEARCH_BINDING_ALBUMS)) return;
+    current_settings.album_view_mode = current_settings.album_view_mode == 1 ? 0 : 1;
+    settings_save_async(&current_settings);
+    if (current_settings.album_view_mode == 1) gui_album_grid_scroll_to_top(albums_grid);
+    albums_apply_view_mode(true);
+    if (current_settings.album_view_mode == 0) compact_list_scroll_to_index(albums_list, 0);
+}
+
 lv_obj_t * build_albums_screen(void) {
     lv_obj_t * title;
     lv_obj_t * scr = build_compact_list_screen(TR("Albums"), generic_back_cb, NULL, 0, album_row_click_cb,
@@ -948,7 +984,15 @@ lv_obj_t * build_albums_screen(void) {
     lv_obj_t * sort = build_top_right_icon_button(scr, asset_path("breeze_rows/library_sorting.png"), albums_sort_cb);
     lv_obj_align(sort, LV_ALIGN_TOP_RIGHT, -HEADER_BUTTON_WIDTH,
                  STATUS_BAR_CLEARANCE + (TITLE_ROW_HEIGHT - HEADER_BUTTON_WIDTH) / 2);
-    reserve_title_width_before(title, sort);
+    /* Кнопка вида (список/сетка) — левее сортировки, правее неё остаётся место для поиска. */
+    lv_obj_t * view = build_top_right_icon_button(scr, NULL, albums_view_toggle_cb);
+    lv_obj_align(view, LV_ALIGN_TOP_RIGHT, -2 * HEADER_BUTTON_WIDTH,
+                 STATUS_BAR_CLEARANCE + (TITLE_ROW_HEIGHT - HEADER_BUTTON_WIDTH) / 2);
+    albums_view_btn = view;
+    gui_album_grid_build_glyph(view, current_settings.album_view_mode != 1);
+    reserve_title_width_before(title, view);
+    albums_grid = gui_album_grid_create(scr, albums_list, album_row_click_cb, album_row_long_press_cb,
+                                        album_row_press_cb);
     compact_list_set_row_height(albums_list, MUSIC_LIST_ROW_HEIGHT);
     int artist_count = 0, album_artist_count = 0, album_count = 0;
     metadata_db_get_group_counts(&artist_count, &album_artist_count, &album_count);
@@ -964,6 +1008,7 @@ lv_obj_t * build_albums_screen(void) {
     compact_list_set_press_cb(albums_list, album_row_press_cb);
     compact_list_set_paged_provider(albums_list, albums_fetch_page, NULL, album_count);
     if (albums_rating_mode()) albums_rating_start();
+    albums_apply_view_mode(false);
     finalize_screen_navigation(scr);
     return scr;
 }

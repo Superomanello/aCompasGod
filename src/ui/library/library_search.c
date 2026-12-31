@@ -868,6 +868,7 @@ static void search_open(search_binding_t * b) {
      * metadata_db_search_names() directly -- see search_apply_filter()'s own
      * comment -- so opening search on any of them never needs this. Only
      * Files/Subsonic still scan the in-memory name_of/count_ptr arrays. */
+    if (b->id == SEARCH_BINDING_ALBUMS) gui_library_albums_grid_to_list();
     lv_obj_add_flag(b->search_btn, LV_OBJ_FLAG_HIDDEN);
     lv_obj_remove_flag(b->search_bar, LV_OBJ_FLAG_HIDDEN);
 #if defined(BOARD_TEMPOTEC_V1)

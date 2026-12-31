@@ -4,6 +4,7 @@
 #include "gui_library_internal.h"
 #include "gui_folder_actions.h"
 #include "../../network/subsonic/gui_subsonic.h"
+#include "gui_album_grid.h"
 #include "gui_album_header.h"
 #include "gui_album_view.h"
 #include "../../widgets/builders/gui_play_bar.h"
@@ -144,6 +145,7 @@ lv_obj_t * artists_list = NULL;
 
 static lv_obj_t * albums_screen = NULL;
 lv_obj_t * albums_list = NULL;
+lv_obj_t * albums_grid = NULL;
 
 static lv_obj_t * album_artist_screen = NULL;
 lv_obj_t * album_artist_list = NULL;
@@ -327,6 +329,7 @@ void gui_library_jobs_ready_timers(void) {
         lv_timer_ready(album_load_timer);
     genre_load_ready_timer();
     artist_songs_ready_timer();
+    gui_album_grid_dispatch_ready();
 }
 
 /* True while any library worker is running or queued: page loads, lookups, probes, covers. */
@@ -336,7 +339,7 @@ static bool gui_library_background_busy(void) {
         atomic_load_explicit(&album_load_job->done, memory_order_acquire));
     return album_reading || album_load_pending || genre_load_busy() || group_probe_job || gui_page_durations_busy() ||
            artist_songs_busy() || library_thumbnails_busy() || compact_list_any_fetch_pending() || gui_artist_data_busy() ||
-           gui_album_header_busy();
+           gui_album_header_busy() || gui_album_grid_busy();
 }
 
 /* A UI reload prepares and then tears down: the orphan wait is one budget across both, so a stalled
@@ -365,6 +368,7 @@ typedef const char * (*az_index_name_of_t)(int display_index);
  * pointer-indev lookup. Keep this wrapper for the existing public callback. */
 static bool az_index_strip_allowed(lv_obj_t * list) {
     if (list == all_songs_list && all_songs_rating_mode()) return false;
+    if (list == albums_list && current_settings.album_view_mode == 1) return false;
     if (list != albums_list) return true;
     if (albums_rating_mode()) return false;
     metadata_db_album_sort_t requested = requested_album_sort();
@@ -467,6 +471,7 @@ void gui_library_apply_sorting(gui_library_sort_scope_t scope) {
     } else if (scope == GUI_LIBRARY_SORT_ALBUMS && albums_list) {
         if (library_search_is_active(SEARCH_BINDING_ALBUMS)) search_close_if_active_for_screen(albums_screen);
         albums_rating_rearm();
+        gui_album_grid_scroll_to_top(albums_grid);
         compact_list_scroll_to_index(albums_list, 0);
         library_az_index_set_reverse(albums_screen, (effective_album_sort() & METADATA_DB_ALBUM_SORT_REVERSE) != 0);
         lv_obj_t * az_strip = library_az_index_strip_for_screen(albums_screen);
@@ -516,7 +521,10 @@ void refresh_library_lists_in_place(void) {
     songs_play_bar_refresh(all_songs_list, &all_songs_bar, PLAY_ALL_SOURCE_ALL_SONGS);
     rearm_library_list(artists_list, artists_fetch_page, artist_count);
     if (albums_rating_mode()) albums_rating_rearm();
-    else rearm_library_list(albums_list, albums_fetch_page, album_count);
+    else {
+        rearm_library_list(albums_list, albums_fetch_page, album_count);
+        gui_album_grid_rearm(albums_grid);
+    }
     rearm_library_list(album_artist_list, album_artists_fetch_page, album_artist_count);
     rearm_library_list(recently_added_list, recently_added_fetch_page, song_count);
     songs_play_bar_refresh(recently_added_list, &recent_bar, PLAY_ALL_SOURCE_RECENTLY_ADDED);
@@ -1206,6 +1214,7 @@ static void forget_library_lists(void) {
     recent_bar = (songs_bar_t) { 0 };
     artists_list = NULL;
     albums_list = NULL;
+    albums_grid = NULL;
     album_artist_list = NULL;
     genres_list = NULL;
     genre_groups_list = genre_groups_title_label = NULL;
