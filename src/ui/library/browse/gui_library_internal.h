@@ -389,6 +389,7 @@ bool albums_rating_snapshot_loaded(void);
 int albums_rating_total(void);
 int albums_rating_album_total(void);
 int albums_rating_album_logical_row(int album_cell);
+bool albums_rating_section_counts(int * counts);
 bool albums_rating_resolve_row(int row, group_row_t *out);
 int albums_rating_display_row(int canonical_rank);
 int albums_rating_fetch_page(void *ctx, int offset, int count, compact_list_page_row_t rows[]);

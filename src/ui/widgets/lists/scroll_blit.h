@@ -11,4 +11,8 @@
  * /usr/data/mnt/sd_0/compas_scroll_blit.off (re-read twice a second), for A/B comparisons. */
 void ui_scroll_blit_enable(lv_obj_t * list);
 
+/* Регистрирует неподвижный столбец поверх правого края списка (lvgl_scroll_blit.patch,
+ * lv_refr.h). Дублируется здесь, чтобы хостовые проверки без патча тоже видели прототип. */
+void lv_obj_set_scroll_blit_fixed_column(lv_obj_t * list, lv_obj_t * column);
+
 #endif

@@ -78,6 +78,17 @@ int albums_rating_album_logical_row(int album_cell) {
     return result;
 }
 
+/* Копирует число альбомов по секциям оценок (индекс 0..5 = звёзды). true, если снимок активен. */
+bool albums_rating_section_counts(int * counts) {
+    if (!counts || !albums_rating_mode() || !albums_rating_active()) return false;
+    pthread_mutex_lock(&order_mutex);
+    bool ok = rating_enabled && order.loaded;
+    if (ok)
+        for (int s = 0; s < SONG_RATING_SECTION_COUNT; s++) counts[s] = order.sections[s];
+    pthread_mutex_unlock(&order_mutex);
+    return ok;
+}
+
 bool albums_rating_resolve_row(int row, group_row_t *out) {
     if (!out || !albums_rating_mode() || row < 0) return false;
     pthread_mutex_lock(&order_mutex);
