@@ -122,12 +122,14 @@ static void add_hires_chip(gui_album_view_t * v) {
     lv_obj_move_to_index(icon, 0);
 }
 
-void gui_album_view_set_chips(gui_album_view_t * v, const char * format, bool hires, const char * total) {
+void gui_album_view_set_chips(gui_album_view_t * v, const char * format, bool hires, const char * total,
+                              const char * played) {
     if (!v->chips) return;
     lv_obj_clean(v->chips);
     if (format[0]) gui_album_view_chip(v->chips, format, NULL);
     if (hires) add_hires_chip(v);
     if (total[0]) gui_album_view_chip(v->chips, total, NULL);
+    if (played && played[0]) gui_album_view_chip(v->chips, played, NULL);
 }
 
 void gui_album_view_total_text(double seconds, char * out, size_t size) {

@@ -130,7 +130,7 @@ static void build_header(const gui_subsonic_album_info_t * info, const subsonic_
         .show_buttons = true, .play_cb = play_cb, .shuffle_cb = shuffle_cb,
     };
     gui_album_view_build(&view, list, &params);
-    gui_album_view_set_chips(&view, facts.format, facts.hires, total);
+    gui_album_view_set_chips(&view, facts.format, facts.hires, total, NULL);
 }
 
 static void show_cover(void) {

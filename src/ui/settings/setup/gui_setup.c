@@ -424,10 +424,7 @@ static void complete_cb(lv_event_t * e) {
 }
 /* The layout a language's speakers usually type on; QWERTY otherwise. */
 static int keyboard_layout_for_language(const char * code) {
-    if (strcmp(code, "fr") == 0) return KEYBOARD_LAYOUT_AZERTY;
-    if (strcmp(code, "de") == 0) return KEYBOARD_LAYOUT_QWERTZ;
     if (strcmp(code, "ru") == 0) return KEYBOARD_LAYOUT_RUSSIAN;
-    if (strcmp(code, "uk") == 0) return KEYBOARD_LAYOUT_UKRAINIAN;
     return KEYBOARD_LAYOUT_QWERTY;
 }
 static void language_popup_close(lv_event_t * e) {

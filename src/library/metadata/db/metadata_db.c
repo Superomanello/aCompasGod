@@ -153,6 +153,7 @@ void metadata_db_copy_song(const tagcache_song_t * src, song_row_t * dst) {
     dst->id = src->id;
     snprintf(dst->path, sizeof(dst->path), "%s", src->path);
     copy_tags(src, &dst->tags);
+    dst->playcount = src->playcount;
     /* Do not let a truncated path become a cache key for another song. */
     if (strnlen(src->path, sizeof(dst->path)) < sizeof(dst->path))
         display_song_cache_store(dst);

@@ -140,7 +140,7 @@ int l_plugin_get_app_info(lua_State * L) {
     return 1;
 }
 
-/* plugin.language() -> the player's language code ("en", "es", "pt_BR"...). */
+/* plugin.language() -> the player's language code ("en" or "ru"). */
 int l_plugin_language(lua_State * L) {
     lua_pushstring(L, i18n_get_language());
     return 1;

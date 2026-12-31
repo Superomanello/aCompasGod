@@ -411,6 +411,20 @@ bool metadata_db_try_get_songs_by_paths(const char * const * paths, int count, s
     return true;
 }
 
+bool metadata_db_try_get_song_play_counts(const char * const * paths, int count, int32_t * out_playcounts) {
+    if (count <= 0) return true;
+    if (!paths || !out_playcounts || !metadata_db_query_try_lock()) return false;
+    for (int i = 0; i < count; i++) out_playcounts[i] = 0;
+    if (metadata_db_db_ready) {
+        for (int i = 0; i < count; i++) {
+            tagcache_song_t song;
+            if (paths[i] && tagcache_song_by_path(paths[i], &song)) out_playcounts[i] = song.playcount;
+        }
+    }
+    metadata_db_query_unlock();
+    return true;
+}
+
 /* Caller holds METADATA_DB_GUARD. Rank of path in the order rank_fn defines, or -1. */
 static int64_t rank_of_path(int32_t (*rank_fn)(const char *), const char * path) {
     if (!metadata_db_db_ready || !path) return -1;

@@ -13,7 +13,16 @@
  * every song row records them here, keyed by a hash of the ordered paths, and
  * the UI thread looks them up when it builds the header. */
 #define RECORD_SLOTS 4
-typedef struct { uint64_t key; bool used; int year; int stars; char genre[128]; int count; int * track; } record_t;
+typedef struct {
+    uint64_t key;
+    bool used;
+    int year;
+    int stars;
+    char genre[128];
+    int count;
+    int * track;
+    uint8_t * played;
+} record_t;
 static pthread_mutex_t record_mutex = PTHREAD_MUTEX_INITIALIZER;
 static record_t records[RECORD_SLOTS];
 static int record_next;
@@ -26,7 +35,7 @@ uint64_t gui_album_facts_add(uint64_t h, const char * path) {
 }
 static int cmp_int(const void * a, const void * b) { return *(const int *) a - *(const int *) b; }
 
-static void store_record(uint64_t key, int year, const char *genre, int *track,
+static void store_record(uint64_t key, int year, const char *genre, int *track, uint8_t *played,
                          int count, const char *artist, const char *album) {
     unsigned revision;
     int stars;
@@ -44,7 +53,9 @@ static void store_record(uint64_t key, int year, const char *genre, int *track,
     for (int i = 0; i < RECORD_SLOTS; i++) if (records[i].used && records[i].key == key) slot = &records[i];
     if (!slot) slot = &records[record_next++ % RECORD_SLOTS];
     free(slot->track);
-    slot->used = true; slot->key = key; slot->year = year; slot->count = count; slot->track = track; slot->stars = stars;
+    free(slot->played);
+    slot->used = true; slot->key = key; slot->year = year; slot->count = count;
+    slot->track = track; slot->played = played; slot->stars = stars;
     snprintf(slot->genre, sizeof(slot->genre), "%s", genre);
     pthread_mutex_unlock(&record_mutex);
 }
@@ -124,29 +135,35 @@ void gui_album_header_record(const song_row_t * songs, int count, const char *ar
     if (!songs || count <= 0) return;
     int * years = malloc(sizeof(int) * (size_t) count);
     int * track = malloc(sizeof(int) * (size_t) count);
-    if (!years || !track) { free(years); free(track); return; }
+    uint8_t * played = malloc((size_t) count);
+    if (!years || !track || !played) { free(years); free(track); free(played); return; }
     uint64_t key = gui_album_facts_seed(count);
     int year_n = 0;
     for (int i = 0; i < count; i++) {
         key = gui_album_facts_add(key, songs[i].path);
         track[i] = songs[i].tags.track_number > 0 ? songs[i].tags.track_number : 0;
+        played[i] = songs[i].playcount > 0 ? 1 : 0;
         if (songs[i].tags.release_year > 0) years[year_n++] = songs[i].tags.release_year;
     }
     char genre[128];
     common_genre(songs, count, genre, sizeof(genre));
-    store_record(key, common_year(years, year_n), genre, track, count, artist, album);
+    store_record(key, common_year(years, year_n), genre, track, played, count, artist, album);
     free(years);
 }
 
-bool gui_album_facts_lookup(uint64_t key, int count, int * year, char * genre, size_t genre_size, int ** track) {
+bool gui_album_facts_lookup(uint64_t key, int count, int * year, char * genre, size_t genre_size,
+                            int ** track, uint8_t ** played) {
     bool found = false;
     pthread_mutex_lock(&record_mutex);
     for (int i = 0; i < RECORD_SLOTS && !found; i++) {
         if (!records[i].used || records[i].key != key || records[i].count != count) continue;
         int * copy = malloc(sizeof(int) * (size_t) count);
-        if (!copy) break;
+        uint8_t * played_copy = malloc((size_t) count);
+        if (!copy || !played_copy) { free(copy); free(played_copy); break; }
         memcpy(copy, records[i].track, sizeof(int) * (size_t) count);
+        memcpy(played_copy, records[i].played, (size_t) count);
         *track = copy;
+        *played = played_copy;
         *year = records[i].year;
         snprintf(genre, genre_size, "%s", records[i].genre);
         found = true;

@@ -17,12 +17,15 @@ typedef struct {
     uint8_t * identified;
     uint8_t * unplayable; /* the decoder rejected the file, or the cache says it did: cacheable as failed */
     int * track;
+    uint8_t * played;   /* per song: played at least once (aligned with paths) */
+    uint32_t played_stats_rev; /* tagcache/remote state revisions the flags came from */
+    unsigned played_remote_rev;
     bool have_record, dirty;
     int year;
     char genre[128];
     gui_album_view_t view; /* the widgets; the rest of this struct is the album data */
     /* What the chips currently show; they are rebuilt only when this changes. */
-    char chip_format[24], chip_total[48];
+    char chip_format[24], chip_total[48], chip_played[48];
     bool chip_hires;
     int64_t cover_song_id;
     uint64_t cover_key;

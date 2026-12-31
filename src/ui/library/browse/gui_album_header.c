@@ -9,6 +9,8 @@
 #include "../../appearance/gui_theme.h"
 #include "../../widgets/builders/screen_builders.h"
 #include "../../../library/metadata/durations/duration_lookup.h"
+#include "../../../library/tagcache/core/tagcache.h"
+#include "../../../library/remote/remote_state.h"
 #include "../../../core/system/runtime/board_config.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -68,10 +70,53 @@ static void build_rating(const gui_album_header_params_t *p) {
         star_rating_set_on_change(rating_control, rating_clicked, NULL);
 }
 
+static void played_revisions(uint32_t * stats, unsigned * remote) {
+    *stats = tagcache_stats_revision();
+    *remote = remote_state_revision();
+}
+
+/* Reads the played flags again after a play-count or rating change. A busy
+ * database leaves the old flags and revisions in place, to retry next poll. */
+static bool refresh_played_flags(void) {
+    if (!A.paths || A.count <= 0) return true;
+    int32_t * counts = malloc(sizeof(*counts) * (size_t) A.count);
+    if (!counts) return false;
+    bool ok = metadata_db_try_get_song_play_counts((const char * const *) A.paths, A.count, counts);
+    if (ok) {
+        if (!A.played) A.played = calloc((size_t) A.count + 1, 1);
+        for (int i = 0; A.played && i < A.count; i++) A.played[i] = counts[i] > 0 ? 1 : 0;
+        played_revisions(&A.played_stats_rev, &A.played_remote_rev);
+    }
+    free(counts);
+    return ok;
+}
+
 static void load_record(void) {
     free(A.track);
     A.track = NULL;
-    A.have_record = gui_album_facts_lookup(A.key, A.count, &A.year, A.genre, sizeof(A.genre), &A.track);
+    free(A.played);
+    A.played = NULL;
+    A.have_record = gui_album_facts_lookup(A.key, A.count, &A.year, A.genre, sizeof(A.genre),
+                                            &A.track, &A.played);
+    played_revisions(&A.played_stats_rev, &A.played_remote_rev);
+}
+
+/* Share of the album's total duration already listened to: the durations of
+ * the playable songs with at least one play over the playable total time. */
+static void played_percent_text(char * out, size_t size) {
+    out[0] = 0;
+    if (!A.played) return;
+    double total = 0, listened = 0;
+    for (int i = 0; i < A.count; i++) {
+        if (A.state[i] != 1) continue;
+        total += A.dur[i].duration_ms;
+        if (A.played[i]) listened += A.dur[i].duration_ms;
+    }
+    if (total <= 0) return;
+    int percent = (int) (listened * 100.0 / total + 0.5);
+    if (percent < 0) percent = 0;
+    if (percent > 100) percent = 100;
+    snprintf(out, size, TR("%d%% played"), percent);
 }
 
 static int shown_track_number(int index) {
@@ -91,6 +136,7 @@ static int widest_track_number(void) {
 static bool update_chips(void) {
     if (!A.view.chips) return false;
     char format[sizeof(A.chip_format)] = "", total_text[sizeof(A.chip_total)] = "";
+    char played_text[sizeof(A.chip_played)] = "";
     bool hires_chip = false;
     if (album_settled()) {
         /* A failed track is known but unplayable: the chips cover the playable ones. */
@@ -108,13 +154,18 @@ static bool update_chips(void) {
         snprintf(format, sizeof(format), "%s",
                  playable ? (mixed ? TR("Mixed") : audio_codec_name((audio_codec_t) A.dur[first].codec)) : "");
         hires_chip = playable && hires && A.view.hires_icon[0];
-        if (playable) gui_album_view_total_text(total, total_text, sizeof(total_text));
+        if (playable) {
+            gui_album_view_total_text(total, total_text, sizeof(total_text));
+            played_percent_text(played_text, sizeof(played_text));
+        }
     }
-    if (hires_chip == A.chip_hires && !strcmp(format, A.chip_format) && !strcmp(total_text, A.chip_total)) return false;
+    if (hires_chip == A.chip_hires && !strcmp(format, A.chip_format) &&
+        !strcmp(total_text, A.chip_total) && !strcmp(played_text, A.chip_played)) return false;
     snprintf(A.chip_format, sizeof(A.chip_format), "%s", format);
     snprintf(A.chip_total, sizeof(A.chip_total), "%s", total_text);
+    snprintf(A.chip_played, sizeof(A.chip_played), "%s", played_text);
     A.chip_hires = hires_chip;
-    gui_album_view_set_chips(&A.view, format, hires_chip, total_text);
+    gui_album_view_set_chips(&A.view, format, hires_chip, total_text, played_text);
     return true;
 }
 
@@ -141,7 +192,7 @@ void gui_album_header_build(lv_obj_t * list, const gui_album_header_params_t * p
     gui_album_view_build(&A.view, list, &view);
     build_rating(p);
     A.view.num_w = gui_album_view_number_width(widest_track_number());
-    A.chip_format[0] = A.chip_total[0] = 0;
+    A.chip_format[0] = A.chip_total[0] = A.chip_played[0] = 0;
     A.chip_hires = false;
     update_chips();
     A.dirty = false;
@@ -194,6 +245,10 @@ void gui_album_header_row_set_duration(lv_obj_t * row, unsigned seconds) {
 bool gui_album_header_poll(bool visible, bool allowed) {
     if (gui_album_cover_poll(visible) && A.view.root) show_sharp_cover();
     album_probe_poll(allowed);
+    if (visible && A.have_record && A.paths &&
+        (tagcache_stats_revision() != A.played_stats_rev ||
+         remote_state_revision() != A.played_remote_rev) &&
+        refresh_played_flags()) A.dirty = true;
     int stars = displayed_rating();
     if (rating_control && star_rating_get(rating_control) != stars) star_rating_set(rating_control, stars);
     if (!A.dirty || !A.view.root) return false;

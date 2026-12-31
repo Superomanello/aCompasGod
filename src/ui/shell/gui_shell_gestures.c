@@ -69,7 +69,7 @@ static void gesture_note_pointer_sample(const lv_indev_data_t * data) {
     bool tracking = home_swipe.tracking || player_swipe.tracking || back_swipe.tracking ||
                     quick_drawer_drag_claimed || quick_drawer_expansion_dragging;
     bool candidate = home_swipe.candidate || player_swipe.candidate || back_swipe.candidate ||
-                     quick_drawer_drag_tracking;
+                     album_swipe.candidate || quick_drawer_drag_tracking;
     if (quick_drawer_drag_timer && !lv_timer_get_paused(quick_drawer_drag_timer) &&
         (!pressed || (!tracking && candidate)))
         lv_timer_ready(quick_drawer_drag_timer);

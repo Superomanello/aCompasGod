@@ -34,7 +34,7 @@ static duration_lookup_t * retired[LOOKUP_RETIRE_SLOTS];
 static void album_state_free(void) {
     for (int i = 0; A.paths && i < A.count; i++) free(A.paths[i]);
     free(A.paths); free(A.state); free(A.dur); free(A.ident_mtime); free(A.ident_size);
-    free(A.identified); free(A.unplayable); free(A.track);
+    free(A.identified); free(A.unplayable); free(A.track); free(A.played);
     memset(&A, 0, sizeof(A));
 }
 

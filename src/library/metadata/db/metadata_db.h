@@ -159,6 +159,7 @@ typedef struct {
     int64_t id;
     char path[600];
     cached_tags_t tags;
+    int32_t playcount; /* zero for a row never played (and for out_rows[i].id < 0) */
 } song_row_t;
 
 typedef enum {
@@ -311,6 +312,10 @@ void metadata_db_get_songs_by_ids(const int64_t * ids, int count, song_row_t * o
 void metadata_db_get_songs_by_paths(const char * const * paths, int count, song_row_t * out_rows);
 /* Same, but returns false at once (every id -1) while the database is busy, e.g. during a scan. */
 bool metadata_db_try_get_songs_by_paths(const char * const * paths, int count, song_row_t * out_rows);
+/* Play counts of `count` paths into out_playcounts (0 for unknown paths).
+ * Nonblocking: returns false, leaving the output untouched, while the
+ * database is busy, so a UI poll can retry on a later tick. */
+bool metadata_db_try_get_song_play_counts(const char * const * paths, int count, int32_t * out_playcounts);
 int64_t metadata_db_get_song_title_offset(const char * path);
 
 /* Same role as metadata_db_get_song_title_offset() above, but for the

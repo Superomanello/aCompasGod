@@ -244,7 +244,10 @@ static void apply_boot_settings(void) {
                                      current_settings.dac_dre);
 #endif
     GUI_BOOT_CHECKPOINT("settings_load done; settings application begin");
-    i18n_set_language(current_settings.language);
+    /* aCompasGod ships only English and Russian: a saved language that is no
+     * longer available falls back to English and is normalized in settings. */
+    if (!i18n_set_language(current_settings.language))
+        snprintf(current_settings.language, sizeof(current_settings.language), "%s", I18N_DEFAULT_LANGUAGE);
     gui_display_apply_rotation(current_settings.screen_upside_down);
     bt_control_restore_codec_preference(current_settings.bt_codec);
     bt_ssc_settings_apply(&current_settings);

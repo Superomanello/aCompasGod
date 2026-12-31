@@ -91,23 +91,16 @@ const char * i18n_tr(const char * english)
 /* Plural form index for a language code and count. */
 static unsigned i18n_plural_index(const char * code, long n)
 {
-    /* Must match each catalog's Plural-Forms header. Russian and Ukrainian
-     * distinguish one, few, and many; the teens always use the many form.
-     * pt_BR and fr treat 0 and 1 as singular. zh_CN, ja, ko, and vi have a single form.
-     * The other two-form catalogs,
-     * including European Portuguese, use singular only for exactly one. */
-    if (code && (strcmp(code, "ru") == 0 || strcmp(code, "uk") == 0)) {
+    /* Only English (source strings) and Russian are shipped. Russian's
+     * Plural-Forms distinguishes one, few, and many; the teens always use
+     * the many form. */
+    if (code && strcmp(code, "ru") == 0) {
         long ones = n % 10;
         long tens = n % 100;
         if (ones == 1 && tens != 11) return 0u;
         if (ones >= 2 && ones <= 4 && (tens < 12 || tens > 14)) return 1u;
         return 2u;
     }
-    if (code && (strcmp(code, "pt_BR") == 0 || strcmp(code, "fr") == 0))
-        return n > 1 ? 1u : 0u;
-    /* Chinese, Japanese, Korean, and Vietnamese use one form (nplurals=1). */
-    if (code && (strcmp(code, "zh_CN") == 0 || strcmp(code, "ja") == 0 ||
-                 strcmp(code, "ko") == 0 || strcmp(code, "vi") == 0)) return 0u;
     return n == 1 ? 0u : 1u;
 }
 

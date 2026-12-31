@@ -31,7 +31,8 @@ lv_obj_t * gui_album_view_chip_row(lv_obj_t * parent, int32_t width);
 /* One chip in `row`; *label_out (optional) gets its label for later updates. */
 lv_obj_t * gui_album_view_chip(lv_obj_t * row, const char * text, lv_obj_t ** label_out);
 /* Replaces the chips; empty text and !hires leave that chip out. */
-void gui_album_view_set_chips(gui_album_view_t * v, const char * format, bool hires, const char * total);
+void gui_album_view_set_chips(gui_album_view_t * v, const char * format, bool hires, const char * total,
+                              const char * played);
 /* "H hr M min" or "M min" for a total of `seconds`; empty when there is no time. */
 void gui_album_view_total_text(double seconds, char * out, size_t size);
 lv_obj_t * gui_album_view_play_bar_build(lv_obj_t * parent, int32_t row_width, int64_t track_count,

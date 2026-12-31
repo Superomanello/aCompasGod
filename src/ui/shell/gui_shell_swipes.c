@@ -1,11 +1,15 @@
 #include "gui_shell_internal.h"
 #include "../home/home_swipe_page.h"
+#include "../player/lyrics/player_inline_lyrics.h"
+#include "../player/queue/player_queue_model.h"
 
-/* Swipe-up-to-Home, swipe-left-to-Player and swipe-right-to-Back live
- * tracking. gui_shell_gestures.c owns the raw-touch poll timer and calls the
- * per-stage entry points below in its fixed per-tick order. */
+/* Swipe-up-to-Home, swipe-left-to-Player, swipe-right-to-Back and
+ * swipe-left-on-Player-to-album tracking. gui_shell_gestures.c owns the
+ * raw-touch poll timer and calls the per-stage entry points below in their
+ * fixed per-tick order. */
 
 swipe_state_t home_swipe, player_swipe, back_swipe;
+album_swipe_state_t album_swipe;
 static void swipe_clear_flags(swipe_state_t * s) {
     s->candidate = false;
     s->tracking = false;
@@ -147,6 +151,18 @@ static bool player_swipe_candidate_at(lv_point_t p) {
            !player_swipe_press_excluded(p);
 }
 
+/* Player-album swipe: only on the Player screen itself, with an active track
+ * and a library path, and not while lyrics, a popup, the drawer, a dead zone
+ * or a navigation transition owns the touch. */
+static bool album_swipe_candidate_at(lv_point_t p) {
+    return lv_screen_active() == gui_player_get_screen() &&
+           !quick_drawer_drag_tracking && !quick_drawer_open && !gui_popup_backdrop_visible() &&
+           !gui_navigation_transition_in_progress() && !gui_library_navigation_blocked() &&
+           !player_inline_lyrics_is_open() && !player_inline_lyrics_is_animating() &&
+           player_queue_model_count() > 0 && gui_player_has_active_track() &&
+           now_playing_path[0] && !player_swipe_press_excluded(p);
+}
+
 /* On Home, with nothing to go back to, the same swipe brings in the chosen page. */
 static bool on_home(void) {
     return lv_screen_active() == gui_shell_get_home_screen();
@@ -176,6 +192,9 @@ void gui_shell_swipes_poll_press(lv_point_t p, int32_t h) {
 
     swipe_arm(&player_swipe, player_swipe_candidate_at(p), p);
     swipe_arm(&back_swipe, back_swipe_candidate_at(p), p);
+    album_swipe.candidate = album_swipe_candidate_at(p);
+    album_swipe.start_x = p.x;
+    album_swipe.start_y = p.y;
     back_swipe_owns_press = back_swipe.candidate;
     DB_LOG("GESTURE", "back_swipe.candidate=%d screen=%s depth=%d",
            back_swipe.candidate,
@@ -326,11 +345,34 @@ static void back_swipe_poll_deadzone(lv_indev_t * indev, lv_point_t p, bool pres
     }
 }
 
-/* Deadzone stages, in home, player, back order. */
+/* Deadzone stage: confirm or rule out the album swipe (right to left on the
+ * Player screen). The library loads the album page itself, so there is no
+ * ready screen to slide in; the open starts as soon as the leftward
+ * direction is clear. */
+static void album_swipe_poll_deadzone(lv_indev_t * indev, lv_point_t p, bool pressed) {
+    if (!pressed || !album_swipe.candidate) return;
+    int32_t dx = p.x - album_swipe.start_x;
+    int32_t dy = p.y - album_swipe.start_y;
+    int32_t adx = dx < 0 ? -dx : dx;
+    int32_t ady = dy < 0 ? -dy : dy;
+    if (adx < NAV_SWIPE_DEADZONE_PX && ady < NAV_SWIPE_DEADZONE_PX) return;
+    album_swipe.candidate = false;
+    if (dx >= 0 || adx <= ady) return;
+    if (lv_screen_active() != gui_player_get_screen() ||
+        gui_navigation_transition_in_progress() || !now_playing_path[0]) return;
+    bool opened = gui_library_open_now_playing_group(now_playing_path, true);
+    /* The finger is still down while the screen swaps: its release must not
+     * click whatever is now under that point on the album page. */
+    lv_indev_wait_release(indev);
+    if (!opened) show_info_toast(TR("Album unavailable"));
+}
+
+/* Deadzone stages, in home, player, back, album order. */
 void gui_shell_swipes_poll_deadzones(lv_indev_t * indev, lv_point_t p, bool pressed) {
     home_swipe_poll_deadzone(indev, p, pressed);
     player_swipe_poll_deadzone(indev, p, pressed);
     back_swipe_poll_deadzone(indev, p, pressed);
+    album_swipe_poll_deadzone(indev, p, pressed);
 }
 
 /* Tracking stage: feed the finger offset to the live home/player/back swipes. */
@@ -441,6 +483,7 @@ void gui_shell_swipes_clear_candidates(void) {
     back_swipe.candidate = false;
     back_swipe_owns_press = false;
     home_swipe.candidate = false;
+    album_swipe.candidate = false;
 }
 
 /* Reset, home part: clear the flags and cancel its live overlay. */
@@ -451,12 +494,13 @@ void gui_shell_swipes_reset_home(void) {
     }
 }
 
-/* Reset, player and back part (runs after the drawer motion is settled). */
+/* Reset, player, album and back part (runs after the drawer motion is settled). */
 void gui_shell_swipes_reset_player_back(void) {
     swipe_clear_flags(&player_swipe);
     if (player_swipe.ctx) {
         slide_transition_cancel(&player_swipe.ctx);
     }
+    album_swipe.candidate = false;
     swipe_clear_flags(&back_swipe);
     back_swipe_owns_press = false;
     back_swipe_target_scr = NULL;
@@ -487,5 +531,5 @@ bool gui_shell_swipes_busy(void) {
     return home_swipe.candidate || home_swipe.tracking || home_swipe.just_confirmed ||
            player_swipe.candidate || player_swipe.tracking || player_swipe.just_confirmed ||
            back_swipe.candidate || back_swipe_owns_press || back_swipe.tracking ||
-           back_swipe.just_confirmed;
+           back_swipe.just_confirmed || album_swipe.candidate;
 }

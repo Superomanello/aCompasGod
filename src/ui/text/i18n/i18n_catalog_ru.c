@@ -13,6 +13,7 @@ const i18n_entry_t i18n_entries_ru[] = {
     {"%d selected", (const char * const[]){"Выбрано: %d", "Выбрано: %d", "Выбрано: %d"}, 3},
     {"%d song", (const char * const[]){"%d песня", "%d песни", "%d песен"}, 3},
     {"%d track", (const char * const[]){"%d трек", "%d трека", "%d треков"}, 3},
+    {"%d%% played", (const char * const[]){"%d%% прослушано"}, 1},
     {"%dm", (const char * const[]){"%dm"}, 1},
     {"%dm %ds", (const char * const[]){"%d мин %d с"}, 1},
     {"%ds", (const char * const[]){"%d с"}, 1},
