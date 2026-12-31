@@ -539,13 +539,14 @@ endif
 ifneq ($(RELEASE_LABEL),)
 RELEASE_LABEL_DEFINE = -DAPP_RELEASE_LABEL='"$(RELEASE_LABEL)"'
 endif
-# A release label must be one the player's updater compares ("vX.Y.Z", "aCompasGod vX.Y.Z" or
-# "Weekly Beta YYYY-MM-DD") and, for versions, carry the full vX.Y.Z that Compás Tools reads.
+# A release label must be one the player's updater compares ("vX.Y.Z", the
+# lettered "aCompasGod v a.X.Y" with legacy "aCompasGod vX.Y.Z", or
+# "Weekly Beta YYYY-MM-DD").
 RELEASE_LABEL_NUMBER = (0|[1-9][0-9]*)
-RELEASE_LABEL_PATTERN = ^((aCompasGod )?v$(RELEASE_LABEL_NUMBER)\.$(RELEASE_LABEL_NUMBER)\.$(RELEASE_LABEL_NUMBER)|Weekly Beta [0-9]{4}-[0-9]{2}-[0-9]{2})$$
+RELEASE_LABEL_PATTERN = ^((aCompasGod )?v$(RELEASE_LABEL_NUMBER)\.$(RELEASE_LABEL_NUMBER)\.$(RELEASE_LABEL_NUMBER)|aCompasGod v [a-z]\.$(RELEASE_LABEL_NUMBER)\.$(RELEASE_LABEL_NUMBER)|Weekly Beta [0-9]{4}-[0-9]{2}-[0-9]{2})$$
 ifneq ($(RELEASE_LABEL),)
 ifneq ($(shell printf '%s' '$(RELEASE_LABEL)' | grep -Ec '$(RELEASE_LABEL_PATTERN)'),1)
-$(error RELEASE_LABEL '$(RELEASE_LABEL)' must be vX.Y.Z or "Weekly Beta YYYY-MM-DD")
+$(error RELEASE_LABEL '$(RELEASE_LABEL)' must be vX.Y.Z, "aCompasGod v a.X.Y" or "Weekly Beta YYYY-MM-DD")
 endif
 endif
 
@@ -1164,9 +1165,7 @@ release:
 	$(MAKE) target BOARD=$(BOARD) RELEASE_LABEL='$(RELEASE_LABEL)'
 	@! grep -aq 'Development Build' $(TARGET_BIN) || { echo '$(TARGET_BIN) still says Development Build' >&2; exit 1; }
 	@case '$(RELEASE_LABEL)' in v*|'aCompasGod v'*) \
-	    want=$$(printf '%s' '$(RELEASE_LABEL)' | sed 's/^aCompasGod //'); \
-	    found=$$(grep -ao 'v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*' $(TARGET_BIN) | sort -u); \
-	    test "$$found" = "$$want" || { echo "$(TARGET_BIN) carries '$$found', not $$want" >&2; exit 1; };; esac
+	    grep -aFq '$(RELEASE_LABEL)' $(TARGET_BIN) || { echo "$(TARGET_BIN) does not carry '$(RELEASE_LABEL)'" >&2; exit 1; };; esac
 	@echo '$(TARGET_BIN) is labelled $(RELEASE_LABEL)'
 
 $(TARGET_BIN): $(TARGET_OBJS) $(TARGET_CPU_FLAGS_STAMP) $(TARGET_AUDIO_LIBS) $(TARGET_VARIANT_STAMP) $(AUDIO_CODE_LOCK_LD) Makefile

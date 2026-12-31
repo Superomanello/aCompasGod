@@ -139,25 +139,53 @@ static bool parse_identity(const char * tag, ota_identity_t * identity) {
     return true;
 }
 
+/* Maps a numeric major version to the lettered display scheme ("a" is 1). */
+static bool version_major_letter(uint32_t major, char * letter) {
+    if (major < 1 || major > 26) return false;
+    *letter = (char) ('a' + major - 1);
+    return true;
+}
+
 static bool release_label(const char * tag, char out[64], ota_identity_t * parsed) {
     ota_identity_t identity;
     if (!parse_identity(tag, &identity)) return false;
-    int written = identity.kind == OTA_ID_VERSION
-        ? (identity.has_patch
-            ? snprintf(out, 64, "aCompasGod v%" PRIu32 ".%" PRIu32 ".%" PRIu32,
-                       identity.major, identity.minor, identity.patch)
-            : snprintf(out, 64, "aCompasGod v%" PRIu32 ".%" PRIu32,
-                       identity.major, identity.minor))
-        : snprintf(out, 64, "Weekly Beta %s", identity.date);
+    int written;
+    if (identity.kind != OTA_ID_VERSION) {
+        written = snprintf(out, 64, "Weekly Beta %s", identity.date);
+    } else {
+        char letter;
+        if (version_major_letter(identity.major, &letter)) {
+            written = identity.has_patch
+                ? snprintf(out, 64, "aCompasGod v %c.%" PRIu32 ".%" PRIu32,
+                           letter, identity.minor, identity.patch)
+                : snprintf(out, 64, "aCompasGod v %c.%" PRIu32, letter, identity.minor);
+        } else {
+            /* Major versions past "z" keep the numeric form. */
+            written = identity.has_patch
+                ? snprintf(out, 64, "aCompasGod v%" PRIu32 ".%" PRIu32 ".%" PRIu32,
+                           identity.major, identity.minor, identity.patch)
+                : snprintf(out, 64, "aCompasGod v%" PRIu32 ".%" PRIu32,
+                           identity.major, identity.minor);
+        }
+    }
     if (written <= 0 || written >= 64) return false;
     if (parsed) *parsed = identity;
     return true;
 }
 
+/* Converts the lettered display version ("a.8.0") into the numeric tag form
+ * ("v1.8.0") the release identity compares. */
+static bool canonical_letter_version(const char * value, size_t len, char out[64]) {
+    if (len < 3 || value[0] < 'a' || value[0] > 'z' || value[1] != '.') return false;
+    int written = snprintf(out, 64, "v%u%.*s", (unsigned) (value[0] - 'a' + 1),
+                           (int) (len - 1), value + 1);
+    return written > 0 && written < 64;
+}
+
 static bool firmware_ota_label_date(const char * label, char out_date[11]);
 
-/* Метка установленной сборки: "aCompasGod vX.Y.Z", старый "vX.Y.Z" или
- * "Weekly Beta YYYY-MM-DD". Допускаем суффикс канала в скобках. */
+/* Метка установленной сборки: "aCompasGod v a.8.0", прежние
+ * "aCompasGod vX.Y.Z" / "vX.Y.Z" или "Weekly Beta YYYY-MM-DD". */
 static bool parse_installed_label(const char * label, ota_identity_t * identity) {
     char installed_date[11];
     if (!label) return false;
@@ -165,10 +193,16 @@ static bool parse_installed_label(const char * label, ota_identity_t * identity)
     static const char prefix[] = "aCompasGod v";
     if (strncmp(label, prefix, sizeof(prefix) - 1) == 0) {
         const char * value = label + sizeof(prefix) - 1;
+        if (*value == ' ') value++;
         const char * suffix = strstr(value, " (");
         size_t value_len = suffix ? (size_t) (suffix - value) : strlen(value);
         char canonical[64];
-        if (!value_len || value_len + 2 >= sizeof(canonical)) return false;
+        if (!value_len) return false;
+        if (value[0] >= 'a' && value[0] <= 'z') {
+            return canonical_letter_version(value, value_len, canonical) &&
+                   parse_identity(canonical, identity);
+        }
+        if (value_len + 2 >= sizeof(canonical)) return false;
         canonical[0] = 'v';
         memcpy(canonical + 1, value, value_len);
         canonical[value_len + 1] = '\0';

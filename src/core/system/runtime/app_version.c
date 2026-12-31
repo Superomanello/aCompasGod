@@ -1,4 +1,7 @@
 #include "app_version.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 /* BUILD_STAMP remains a fixed-width machine value consumed by the bootloader
  * when it compares internal and SD-card builds. CI supplies APP_RELEASE_LABEL
@@ -48,11 +51,36 @@ const char * app_board_marker(void) {
     return "COMPAS_PLAYER_BOARD:" BOARD_MODEL;
 }
 
+/* aCompasGod numbers releases with "v a.X.Y" while GitHub tags and older
+ * build scripts stay numeric ("v1.8.0"). Normalize those numeric labels to
+ * the lettered display form ("aCompasGod v a.8.0") and leave every other
+ * label ("Weekly Beta ...", "Development Build") unchanged. */
+static const char * display_release_label(const char * label) {
+    static char formatted[64];
+    static const char prefix[] = "aCompasGod v";
+    const char * number = label;
+    if (strncmp(label, prefix, sizeof(prefix) - 1) == 0) {
+        number = label + sizeof(prefix) - 1;
+    } else if (label[0] == 'v' && label[1] >= '0' && label[1] <= '9') {
+        number = label + 1;
+    } else {
+        return label;
+    }
+    if (number[0] < '1' || number[0] > '9') return label; /* already lettered */
+    char * end = NULL;
+    unsigned long major = strtoul(number, &end, 10);
+    if (major < 1 || major > 26 || !end || *end != '.') return label;
+    int written = snprintf(formatted, sizeof(formatted), "aCompasGod v %c.%s",
+                           (char) ('a' + major - 1), end + 1);
+    if (written <= 0 || (size_t) written >= sizeof(formatted)) return label;
+    return formatted;
+}
+
 const char * app_version_label(void) {
 #ifdef TEST_BUILD_TAG
     return "Test Build " TEST_BUILD_TAG;
 #else
-    return APP_RELEASE_LABEL;
+    return display_release_label(APP_RELEASE_LABEL);
 #endif
 }
 
