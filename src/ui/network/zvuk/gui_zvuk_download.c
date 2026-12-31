@@ -27,6 +27,8 @@
 #define ZVUK_MP4_HEAD_LIMIT (8u * 1024u * 1024u)
 #define ZVUK_MP4_COPY_CHUNK (256u * 1024u)
 #define ZVUK_MP4_MAX_DEPTH 16
+#define ZVUK_DOWNLOAD_DIR_MAX 512
+#define ZVUK_DOWNLOAD_PATH_MAX 1024
 
 static pthread_t download_thread;
 static http_cancel_token_t download_cancel;
@@ -40,7 +42,7 @@ static gui_busy_handle_t download_token;
 static uint32_t download_started_at;
 
 static zvuk_track_t download_job_track;
-static char download_dir[256];
+static char download_dir[ZVUK_DOWNLOAD_DIR_MAX];
 static char download_base[256];
 static int download_last_percent = -1;
 
@@ -59,7 +61,9 @@ static void sanitize_path_component(const char *in, char *out, size_t out_size) 
 
 static bool ensure_dir(const char *path) {
     if (mkdir(path, 0755) == 0) return true;
-    return errno == EEXIST;
+    if (errno != EEXIST) return false;
+    struct stat st;
+    return stat(path, &st) == 0 && S_ISDIR(st.st_mode);
 }
 
 static bool ensure_download_dirs(void) {
@@ -72,6 +76,19 @@ static void build_download_base(const zvuk_track_t *track, char *out, size_t out
     sanitize_path_component(track->artists[0] ? track->artists : "Без исполнителя", artist, sizeof(artist));
     sanitize_path_component(track->title[0] ? track->title : "Без названия", title, sizeof(title));
     snprintf(out, out_size, "%s - %s", artist, title);
+}
+
+/* Складывает загрузки по папкам: Zvuk/downloads/<исполнитель>/<альбом>. */
+static bool prepare_download_dir(const zvuk_track_t *track) {
+    char artist[96], album[132];
+    char artist_dir[ZVUK_DOWNLOAD_DIR_MAX];
+    sanitize_path_component(track->artists[0] ? track->artists : "Без исполнителя", artist, sizeof(artist));
+    sanitize_path_component(track->album[0] ? track->album : "Без альбома", album, sizeof(album));
+    int n = snprintf(artist_dir, sizeof(artist_dir), "%s/%s", storage_sd_path("Zvuk/downloads"), artist);
+    if (n < 0 || (size_t) n >= sizeof(artist_dir) || !ensure_dir(artist_dir)) return false;
+    n = snprintf(download_dir, sizeof(download_dir), "%s/%s", artist_dir, album);
+    if (n < 0 || (size_t) n >= sizeof(download_dir) || !ensure_dir(download_dir)) return false;
+    return true;
 }
 
 /* ---- скачивание по HTTP ---- */
@@ -332,8 +349,9 @@ static bool download_mp3_with_quality(const zvuk_track_t *track, int quality) {
     if (http_cancel_token_is_cancelled(&download_cancel)) return false;
     zvuk_stream_t stream;
     if (!zvuk_api_resolve_stream(track->id, track->spoken, quality, &stream, NULL)) return false;
-    char path[512];
-    snprintf(path, sizeof(path), "%s/%s.mp3", download_dir, download_base);
+    char path[ZVUK_DOWNLOAD_PATH_MAX];
+    int n = snprintf(path, sizeof(path), "%s/%s.mp3", download_dir, download_base);
+    if (n < 0 || (size_t) n >= sizeof(path)) return false;
     if (http_cancel_token_is_cancelled(&download_cancel)) return false;
     if (!zvuk_download_file(stream.url, path)) {
         remove(path);
@@ -350,9 +368,10 @@ static bool download_mp3_fallback(const zvuk_track_t *track, int first_quality) 
 }
 
 static bool download_flac_track(const zvuk_track_t *track, const zvuk_stream_t *stream) {
-    char tmp[512], out[512];
-    snprintf(tmp, sizeof(tmp), "%s/%s.mp4", download_dir, download_base);
-    snprintf(out, sizeof(out), "%s/%s.flac", download_dir, download_base);
+    char tmp[ZVUK_DOWNLOAD_PATH_MAX], out[ZVUK_DOWNLOAD_PATH_MAX];
+    int tn = snprintf(tmp, sizeof(tmp), "%s/%s.mp4", download_dir, download_base);
+    int on = snprintf(out, sizeof(out), "%s/%s.flac", download_dir, download_base);
+    if (tn < 0 || (size_t) tn >= sizeof(tmp) || on < 0 || (size_t) on >= sizeof(out)) return false;
     remove(tmp);
     remove(out);
     bool saved = zvuk_download_file(stream->url, tmp);
@@ -415,11 +434,10 @@ void zvuk_download_start(const zvuk_track_t *track) {
         return;
     }
     if (!zvuk_wifi_guard()) return;
-    if (!ensure_download_dirs()) {
-        show_error_toast("Не удалось создать папку Zvuk/downloads");
+    if (!ensure_download_dirs() || !prepare_download_dir(track)) {
+        show_error_toast("Не удалось создать папку в Zvuk/downloads");
         return;
     }
-    snprintf(download_dir, sizeof(download_dir), "%s", storage_sd_path("Zvuk/downloads"));
     download_job_track = *track;
     build_download_base(&download_job_track, download_base, sizeof(download_base));
     atomic_store_explicit(&download_done_flag, false, memory_order_relaxed);
