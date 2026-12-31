@@ -2,6 +2,7 @@
 #include "../home/home_swipe_page.h"
 #include "../player/lyrics/player_inline_lyrics.h"
 #include "../player/queue/player_queue_model.h"
+#include <strings.h>
 
 /* Swipe-up-to-Home, swipe-left-to-Player, swipe-right-to-Back and
  * swipe-left-on-Player-to-album tracking. gui_shell_gestures.c owns the
@@ -192,9 +193,7 @@ void gui_shell_swipes_poll_press(lv_point_t p, int32_t h) {
 
     swipe_arm(&player_swipe, player_swipe_candidate_at(p), p);
     swipe_arm(&back_swipe, back_swipe_candidate_at(p), p);
-    album_swipe.candidate = album_swipe_candidate_at(p);
-    album_swipe.start_x = p.x;
-    album_swipe.start_y = p.y;
+    swipe_arm(&album_swipe, album_swipe_candidate_at(p), p);
     back_swipe_owns_press = back_swipe.candidate;
     DB_LOG("GESTURE", "back_swipe.candidate=%d screen=%s depth=%d",
            back_swipe.candidate,
@@ -346,25 +345,41 @@ static void back_swipe_poll_deadzone(lv_indev_t * indev, lv_point_t p, bool pres
 }
 
 /* Deadzone stage: confirm or rule out the album swipe (right to left on the
- * Player screen). The library loads the album page itself, so there is no
- * ready screen to slide in; the open starts as soon as the leftward
- * direction is clear. */
+ * Player screen). Once the leftward direction is clear, the library builds
+ * the album page off-screen and the shared live overlay follows the finger;
+ * releasing far enough commits the page, otherwise it settles back. Streams
+ * resolve their album through the provider, which keeps opening directly. */
 static void album_swipe_poll_deadzone(lv_indev_t * indev, lv_point_t p, bool pressed) {
-    if (!pressed || !album_swipe.candidate) return;
-    int32_t dx = p.x - album_swipe.start_x;
-    int32_t dy = p.y - album_swipe.start_y;
-    int32_t adx = dx < 0 ? -dx : dx;
-    int32_t ady = dy < 0 ? -dy : dy;
-    if (adx < NAV_SWIPE_DEADZONE_PX && ady < NAV_SWIPE_DEADZONE_PX) return;
+    if (!pressed || !album_swipe.candidate || album_swipe.tracking) return;
+    int32_t dx, dy, adx, ady;
+    if (!swipe_deadzone_exceeded(&album_swipe, p, &dx, &dy, &adx, &ady)) return;
     album_swipe.candidate = false;
     if (dx >= 0 || adx <= ady) return;
     if (lv_screen_active() != gui_player_get_screen() ||
         gui_navigation_transition_in_progress() || !now_playing_path[0]) return;
-    bool opened = gui_library_open_now_playing_group(now_playing_path, true);
-    /* The finger is still down while the screen swaps: its release must not
-     * click whatever is now under that point on the album page. */
+    if (!strncasecmp(now_playing_path, "http://", 7) || !strncasecmp(now_playing_path, "https://", 8)) {
+        bool opened = gui_library_open_now_playing_group(now_playing_path, true);
+        lv_indev_wait_release(indev);
+        if (!opened) show_info_toast(TR("Album unavailable"));
+        return;
+    }
+    lv_obj_t * page = gui_library_capture_now_playing_album(now_playing_path);
+    if (!page) {
+        lv_indev_wait_release(indev);
+        show_info_toast(TR("Album unavailable"));
+        return;
+    }
+    album_swipe.ctx = begin_slide_transition_ex(page, true, false, false);
+    if (!album_swipe.ctx) {
+        /* No snapshots available: load the prepared page the direct way. */
+        nav_push(page);
+        lv_indev_wait_release(indev);
+        return;
+    }
+    swipe_begin_tracking(&album_swipe);
+    /* The finger is still down while the overlay appears: its release must
+     * not click whatever is under that point on the Player screen. */
     lv_indev_wait_release(indev);
-    if (!opened) show_info_toast(TR("Album unavailable"));
 }
 
 /* Deadzone stages, in home, player, back, album order. */
@@ -398,6 +413,14 @@ void gui_shell_swipes_poll_tracking(lv_point_t p, int32_t h, bool pressed) {
         if (v < 0) v = 0;  /* never past fully-closed (finger drifting back left of the start point just holds at 0) */
         if (v > w) v = w;  /* never past fully-off (finger overshooting right of a full screen width) */
         swipe_track_update(&back_swipe, v);
+    }
+
+    if (pressed && album_swipe.tracking) {
+        int32_t w = lv_display_get_horizontal_resolution(lv_display_get_default());
+        int32_t v = p.x - album_swipe.start_x;
+        if (v > 0) v = 0;   /* never past fully-closed (finger drifting back right holds at 0) */
+        if (v < -w) v = -w; /* never past fully-open (finger overshooting left of a full screen width) */
+        swipe_track_update(&album_swipe, v);
     }
 }
 
@@ -470,11 +493,27 @@ static void back_swipe_poll_release(bool pressed) {
     }
 }
 
-/* Release stages, in home, player, back order. */
+/* Release stage: album swipe commits to the album page or settles back to the Player. */
+static void album_swipe_poll_release(bool pressed) {
+    if (!pressed && quick_drawer_was_pressed && album_swipe.tracking) {
+        album_swipe.tracking = false;
+        int32_t w = lv_display_get_horizontal_resolution(lv_display_get_default());
+        int32_t current_v = album_swipe.last_v;
+        bool commit = swipe_release_commit(&album_swipe, -1, w); /* committing moves left, toward the album */
+        album_swipe.ctx->commit = commit;
+        if (commit) gui_library_commit_captured_album(album_swipe.ctx->to_scr);
+        else nav_capture_drop();
+        swipe_settle(album_swipe.ctx, current_v, commit ? -w : 0);
+        album_swipe.ctx = NULL;
+    }
+}
+
+/* Release stages, in home, player, back, album order. */
 void gui_shell_swipes_poll_release(int32_t h, bool pressed) {
     home_swipe_poll_release(h, pressed);
     player_swipe_poll_release(pressed);
     back_swipe_poll_release(pressed);
+    album_swipe_poll_release(pressed);
 }
 
 /* Release observed: no swipe candidate or press ownership survives it. */
@@ -500,7 +539,11 @@ void gui_shell_swipes_reset_player_back(void) {
     if (player_swipe.ctx) {
         slide_transition_cancel(&player_swipe.ctx);
     }
-    album_swipe.candidate = false;
+    swipe_clear_flags(&album_swipe);
+    if (album_swipe.ctx) {
+        slide_transition_cancel(&album_swipe.ctx);
+        nav_capture_drop();
+    }
     swipe_clear_flags(&back_swipe);
     back_swipe_owns_press = false;
     back_swipe_target_scr = NULL;
@@ -524,6 +567,8 @@ void gui_shell_player_swipe_recover(void * ctx) {
      * navigation layer frees a failed transition context. */
     if (sctx == home_swipe.ctx) home_swipe.ctx = NULL;
     swipe_clear_flags(&home_swipe);
+    if (sctx == album_swipe.ctx) album_swipe.ctx = NULL;
+    swipe_clear_flags(&album_swipe);
 }
 
 /* True while any swipe is a candidate, tracking or just confirmed. */
@@ -531,5 +576,6 @@ bool gui_shell_swipes_busy(void) {
     return home_swipe.candidate || home_swipe.tracking || home_swipe.just_confirmed ||
            player_swipe.candidate || player_swipe.tracking || player_swipe.just_confirmed ||
            back_swipe.candidate || back_swipe_owns_press || back_swipe.tracking ||
-           back_swipe.just_confirmed || album_swipe.candidate;
+           back_swipe.just_confirmed || album_swipe.candidate ||
+           album_swipe.tracking || album_swipe.just_confirmed;
 }

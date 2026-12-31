@@ -98,6 +98,13 @@ void show_artist_albums(const char * name, metadata_db_group_kind_t kind);
  * present in the indexed library. Returns false for streams and unindexed
  * tracks. Album identity is the exact (album, album_artist) pair. */
 bool gui_library_open_now_playing_group(const char * path, bool album);
+/* Builds the local album page containing `path` and returns it captured
+ * off-screen (not on the navigation stack yet) for a live swipe transition.
+ * Streams and unavailable/unindexed tracks return NULL. */
+lv_obj_t * gui_library_capture_now_playing_album(const char * path);
+/* Commits a page returned by gui_library_capture_now_playing_album() when the
+ * swipe completes, collapsing it into its original slot below Now Playing. */
+void gui_library_commit_captured_album(lv_obj_t * screen);
 
 void plugin_stream_tile_click_cb(lv_event_t * e);
 

@@ -3,6 +3,7 @@
 #include "../../text/i18n/i18n.h"
 #include "gui_library_internal.h"
 #include "../../shell/gui_notifications.h"
+#include "../../shell/gui_navigation.h"
 #include "gui_album_header.h"
 #include "gui_album_view.h"
 #include "gui_library.h"
@@ -857,6 +858,36 @@ bool gui_library_open_now_playing_group(const char * path, bool album) {
     if (!show_album_group(&group)) return false;
     collapse_now_playing_library_return(group_songs_screen);
     return true;
+}
+
+static const char * captured_album_path;
+
+static void capture_now_playing_album_open(void) {
+    (void) gui_library_open_now_playing_group(captured_album_path, true);
+}
+
+lv_obj_t * gui_library_capture_now_playing_album(const char * path) {
+    if (!path || !path[0] || !strncasecmp(path, "http://", 7) || !strncasecmp(path, "https://", 8))
+        return NULL;
+    captured_album_path = path;
+    lv_obj_t * screen = nav_capture_push(capture_now_playing_album_open);
+    captured_album_path = NULL;
+    return screen;
+}
+
+/* Same collapse as collapse_now_playing_library_return(), for a page that was
+ * captured during a swipe: it is not the active screen yet when the release
+ * commits it to the stack. */
+void gui_library_commit_captured_album(lv_obj_t * screen) {
+    if (!screen) return;
+    nav_push_stack_only(screen);
+    int depth = gui_navigation_get_depth();
+    for (int i = 0; i < depth - 1; i++) {
+        if (gui_navigation_get_screen_at(i) != screen) continue;
+        while (gui_navigation_get_depth() > i + 1)
+            nav_remove_stack_slot(gui_navigation_get_depth() - 1);
+        return;
+    }
 }
 
 static void album_row_click_cb(int index) {

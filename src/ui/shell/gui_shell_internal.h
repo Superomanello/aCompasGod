@@ -457,13 +457,10 @@ typedef struct {
     slide_transition_ctx_t * ctx;
 } swipe_state_t;
 extern swipe_state_t home_swipe, player_swipe, back_swipe;
-/* Swipe-right-to-left on the Player screen opens the current track's album
- * page. The library loads that page itself (with no ready screen to slide
- * in), so only the press origin is kept until the deadzone confirms. */
-typedef struct {
-    bool candidate;
-    int32_t start_x, start_y;
-} album_swipe_state_t;
+/* Swipe-right-to-left on the Player screen pulls in the current track's
+ * album page: the library builds that page off-screen and the same live
+ * overlay tracking as the other swipes follows the finger. */
+typedef swipe_state_t album_swipe_state_t;
 extern album_swipe_state_t album_swipe;
 /* Drawer-drag press state owned by gui_shell_gestures.c, read by the swipes. */
 extern bool quick_drawer_drag_tracking;
