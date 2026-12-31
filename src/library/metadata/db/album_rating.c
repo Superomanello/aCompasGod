@@ -1,5 +1,6 @@
 #include "album_rating.h"
 #include "song_rating.h"
+#include "../tags/rating_tag_sync.h"
 #include "../../playlists/rating_writer.h"
 #include "../../remote/remote_state.h"
 #include <stdlib.h>
@@ -31,7 +32,10 @@ int metadata_db_album_rating_get(const char *artist, const char *album) {
 
 void metadata_db_album_rating_set(const char *artist, const char *album, int stars) {
     char key[ALBUM_RATING_KEY_SIZE];
-    if (album_rating_key(artist, album, key, sizeof(key))) rating_writer_submit(key, stars);
+    if (!album_rating_key(artist, album, key, sizeof(key))) return;
+    rating_writer_submit(key, stars);
+    /* Оценка альбома сразу уходит в метаданные всех его песен (односторонне). */
+    rating_tag_sync_album(artist, album, stars);
 }
 
 static int compare_albums(const void *a, const void *b) {

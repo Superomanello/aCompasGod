@@ -13,6 +13,7 @@
 #include <string.h>
 #include "../../audio/output/audio_output.h"
 #include "gui_settings_internal.h"
+#include "gui_settings_rating_tags.h"
 #include "gui_native_audio.h"
 #include "gui_play_through.h"
 #include "../../core/persistence/native_audio_settings.h"
@@ -532,6 +533,10 @@ static void refresh_all_covers_row_cb(lv_event_t * e) {
     if (lv_event_get_code(e) == LV_EVENT_CLICKED) show_library_refresh_all_covers_prompt();
 }
 
+static void write_album_ratings_row_cb(lv_event_t * e) {
+    if (lv_event_get_code(e) == LV_EVENT_CLICKED) gui_settings_rating_tags_show_prompt();
+}
+
 /* Menu indices count only directions that have labels. */
 static int sorting_option_decode(int context, unsigned selected) {
     for (int i = 0; i < SORTING_OPTION_COUNT; i++) {
@@ -702,7 +707,7 @@ static void files_root_row_cb(lv_event_t * e) {
 }
 
 static lv_obj_t * build_library_category_screen(void) {
-    pill_list_item_t items[7 + PLUGIN_MAX_MUSIC_LIBRARY_LIST_ITEMS];
+    pill_list_item_t items[8 + PLUGIN_MAX_MUSIC_LIBRARY_LIST_ITEMS];
     lv_obj_t * files_root_row = NULL;
     items[0] = (pill_list_item_t){ .label = TR("Update music database"),
         .accessory = PILL_ACCESSORY_CHEVRON, .on_click = update_music_database_row_cb };
@@ -713,14 +718,16 @@ static lv_obj_t * build_library_category_screen(void) {
         .accessory = PILL_ACCESSORY_CHEVRON, .on_click = refresh_all_metadata_row_cb };
     items[3] = (pill_list_item_t){ .label = TR("Refresh all covers"),
         .accessory = PILL_ACCESSORY_CHEVRON, .on_click = refresh_all_covers_row_cb };
-    items[4] = (pill_list_item_t){ .label = TR("Sorting"), .accessory = PILL_ACCESSORY_CHEVRON,
+    items[4] = (pill_list_item_t){ .label = TR("Write album ratings to tags"),
+        .accessory = PILL_ACCESSORY_CHEVRON, .on_click = write_album_ratings_row_cb };
+    items[5] = (pill_list_item_t){ .label = TR("Sorting"), .accessory = PILL_ACCESSORY_CHEVRON,
         .on_click = sorting_row_cb };
-    items[5] = (pill_list_item_t){ .label = TR("Join albums without album artist"),
+    items[6] = (pill_list_item_t){ .label = TR("Join albums without album artist"),
         .accessory = PILL_ACCESSORY_TOGGLE, .toggle_initial_state = current_settings.join_albums,
         .on_toggle_change = join_albums_switch_event_cb };
-    items[6] = (pill_list_item_t){ .label = TR("Files root"), .accessory = PILL_ACCESSORY_CHEVRON,
+    items[7] = (pill_list_item_t){ .label = TR("Files root"), .accessory = PILL_ACCESSORY_CHEVRON,
         .on_click = files_root_row_cb, .out_row = &files_root_row };
-    int count = append_plugin_list_rows(items, 7, PLUGIN_MAX_MUSIC_LIBRARY_LIST_ITEMS,
+    int count = append_plugin_list_rows(items, 8, PLUGIN_MAX_MUSIC_LIBRARY_LIST_ITEMS,
         plugin_manager_get_music_library_list_item_count,
         plugin_manager_get_music_library_list_item_label,
         plugin_manager_get_music_library_list_item_options,
@@ -749,6 +756,7 @@ void settings_music_build_screens(void) {
 
 void settings_music_teardown_screens(void) {
     gui_play_through_deinit();
+    gui_settings_rating_tags_teardown();
     delete_screen(&settings_library_screen);
     files_root_summary = auto_update_library_toggle = NULL;
     gui_popup_teardown(&files_root_reset_popup);

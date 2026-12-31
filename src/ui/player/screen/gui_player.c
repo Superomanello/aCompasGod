@@ -32,6 +32,7 @@
 #include "gui_queue.h"
 #include "../../../library/playlists/playlist_files.h"
 #include "../../../library/playlists/rating_writer.h"
+#include "../../../library/metadata/tags/rating_tag_sync.h"
 #include "../../../library/browser/paths/path_cache.h"
 #include "../../../library/artwork/cache/cover_raster_cache.h"
 #include "../../../library/artwork/prefetch/player_cover_prefetch.h"
@@ -795,6 +796,7 @@ static void gui_player_init_internal(uint32_t screen_width, uint32_t screen_heig
         /* Pay thread and stack setup during initialization, not inside the first
          * rating tap where it would visibly block the LVGL event callback. */
         rating_writer_start();
+        rating_tag_sync_start();
         player_volume_popup_init();
         build_delete_song_popup();
         gui_track_info_init();

@@ -149,6 +149,15 @@ APP_SRCS = \
     src/library/metadata/scan/library_scan.c \
     src/library/metadata/scan/library_scan_tags.c \
     src/library/metadata/scan/library_walk.c \
+    src/library/metadata/tags/rating_tag_sync.c \
+    src/library/metadata/tags/rating_tags.c \
+    src/library/metadata/tags/rating_tags_ape.c \
+    src/library/metadata/tags/rating_tags_flac.c \
+    src/library/metadata/tags/rating_tags_id3.c \
+    src/library/metadata/tags/rating_tags_iff.c \
+    src/library/metadata/tags/rating_tags_mp4.c \
+    src/library/metadata/tags/rating_tags_ogg.c \
+    src/library/metadata/tags/rating_tags_vorbis_comment.c \
     src/library/parsers/cue/cue_parser.c \
     src/library/playlists/playlist_files.c \
     src/library/playlists/queue_resume.c \
@@ -434,6 +443,7 @@ APP_SRCS = \
     src/ui/settings/gui_settings_display.c \
     src/ui/settings/gui_settings_music.c \
     src/ui/settings/gui_settings_power.c \
+    src/ui/settings/gui_settings_rating_tags.c \
     src/ui/settings/gui_settings_system.c \
     src/ui/settings/input/gui_button_mapping.c \
     src/ui/settings/lock/gui_lock_screen.c \

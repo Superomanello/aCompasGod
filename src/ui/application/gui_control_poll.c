@@ -3,6 +3,7 @@
 #include "../../core/time/monotonic.h"
 #include "../widgets/cover_flow/cover_flow.h"
 #include "../settings/controls/gui_external_controls.h"
+#include "../settings/gui_settings_rating_tags.h"
 #include "../text/i18n/i18n.h"
 #include "../widgets/builders/screen_builders.h"
 #include "../../core/ui/display/ui_wake.h"
@@ -284,6 +285,7 @@ static void poll_network_jobs(void) {
     poll_bt_forget();
     poll_bt_pairing();
     poll_library_rescan();
+    gui_settings_rating_tags_poll();
     poll_sd_format();
     poll_remote_import();
     PERF_MARK("network_jobs");
