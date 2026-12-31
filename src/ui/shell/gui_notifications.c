@@ -136,7 +136,12 @@ static void gui_busy_cancel_fire(void) {
 }
 
 static void gui_busy_cancel_event_cb(lv_event_t * e) {
-    (void)e;
+    /* A screen pushed over the busy screen (lock screen on wake, another
+     * destination) unloads it while it stays on the navigation stack and
+     * comes back when that screen is popped. Only actually leaving the busy
+     * screen (Back, swipe, stack reset) counts as a cancel. */
+    if (e && lv_event_get_code(e) == LV_EVENT_SCREEN_UNLOADED &&
+        gui_navigation_contains(gui_busy_screen)) return;
     gui_busy_cancel_fire();
 }
 

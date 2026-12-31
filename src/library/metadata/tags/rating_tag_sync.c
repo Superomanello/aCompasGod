@@ -220,6 +220,13 @@ void rating_tag_sync_cancel(void) {
     pthread_mutex_unlock(&sync_mu);
 }
 
+bool rating_tag_sync_active(void) {
+    pthread_mutex_lock(&sync_mu);
+    bool active = sync_full_requested || sync_full_running || sync_queue_count > 0;
+    pthread_mutex_unlock(&sync_mu);
+    return active;
+}
+
 void rating_tag_sync_status(rating_tag_sync_status_t * out) {
     if (!out) return;
     pthread_mutex_lock(&sync_mu);

@@ -33,6 +33,10 @@ bool rating_tag_sync_all_start(void);
 /* Просит остановить текущую полную синхронизацию. */
 void rating_tag_sync_cancel(void);
 
+/* Идёт ли сейчас запись оценок (полная синхронизация или очередь альбомов).
+ * Используется, чтобы не усыплять/не выключать плеер посреди записи. */
+bool rating_tag_sync_active(void);
+
 /* Снимок состояния для интерфейса. */
 void rating_tag_sync_status(rating_tag_sync_status_t *out);
 

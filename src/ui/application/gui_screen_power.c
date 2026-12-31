@@ -21,6 +21,7 @@
 #include "../../hardware/power/power_suspend.h"
 #include "../../hardware/power/charge_limiter.h"
 #include "../../library/playlists/playlist_files.h"
+#include "../../library/metadata/tags/rating_tag_sync.h"
 #include "../../core/system/lifecycle/screenshot.h"
 #include <string.h>
 #include "gui_internal.h"
@@ -141,6 +142,7 @@ bool shutdown_background_work_active(void) {
            gui_network_has_background_work() || gui_lyrics_has_background_work() ||
            gui_player_has_background_work() || gui_shell_has_background_work() ||
            plugin_manager_has_background_work() || playlist_files_has_active_write() ||
+           rating_tag_sync_active() ||
            screenshot_is_busy() || firmware_ota_busy() || plugin_store_busy() || emulator_store_busy();
 }
 
@@ -1057,15 +1059,16 @@ static void log_idle_blockers(bool external_power_blocks_idle) {
         bool shell_busy = gui_shell_has_background_work();
         bool plugins_busy = plugin_manager_has_background_work();
         bool playlist_write_busy = playlist_files_has_active_write() || gui_player_queue_write_busy();
+        bool rating_tag_busy = rating_tag_sync_active();
         if (library_busy || subsonic_busy || zvuk_busy || network_busy || lyrics_busy || player_busy || shell_busy ||
-            plugins_busy || playlist_write_busy) {
+            plugins_busy || playlist_write_busy || rating_tag_busy) {
             static uint32_t last_busy_log_tick = 0;
             if (last_busy_log_tick == 0 || lv_tick_elaps(last_busy_log_tick) >= 30000) {
                 last_busy_log_tick = lv_tick_get();
                 DBG_LOG("gui: idle suspend/shutdown blocked -- library=%d subsonic=%d zvuk=%d network=%d lyrics=%d "
-                        "player=%d shell=%d plugins=%d playlist_write=%d\n",
+                        "player=%d shell=%d plugins=%d playlist_write=%d rating_tag=%d\n",
                         library_busy, subsonic_busy, zvuk_busy, network_busy, lyrics_busy, player_busy, shell_busy,
-                        plugins_busy, playlist_write_busy);
+                        plugins_busy, playlist_write_busy, rating_tag_busy);
             }
         }
     }
