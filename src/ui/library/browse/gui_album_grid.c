@@ -82,7 +82,7 @@ struct grid_data_s {
     lv_obj_t * track;
     lv_obj_t * thumb;
     lv_obj_t * marker[SONG_RATING_SECTION_COUNT];
-    int32_t bar_w, rail_w, marker_w, marker_h;
+    int32_t bar_w, rail_w, rail_hit_w, marker_w, marker_h;
     int32_t sb_thumb_h, sb_grab_dy;
     bool sb_dragging;
 
@@ -567,7 +567,7 @@ static void grid_update_thumb(grid_data_t * d) {
     if (offset < 0) offset = 0;
     if (offset > range) offset = range;
     int32_t y = usable > 0 ? (int32_t) (((int64_t) usable * offset) / range) : 0;
-    lv_obj_set_pos(d->thumb, d->rail_w - d->bar_w - BOARD_SCALE_PX(2), y);
+    lv_obj_set_pos(d->thumb, d->rail_hit_w - d->bar_w - BOARD_SCALE_PX(2), y);
     lv_obj_set_height(d->thumb, thumb_h);
     d->sb_thumb_h = thumb_h;
 }
@@ -589,7 +589,7 @@ static void grid_update_scrollbar(grid_data_t * d) {
     lv_color_t text = grid_style_color(&style_theme_text_primary, LV_STYLE_TEXT_COLOR, 0xFCFCFC);
     lv_color_t bg = grid_style_color(&style_theme_screen_bg, LV_STYLE_BG_COLOR, 0x101010);
     int32_t thumb_h = grid_thumb_height(d, vh, range);
-    int32_t bar_x = d->rail_w - d->bar_w - BOARD_SCALE_PX(2);
+    int32_t bar_x = d->rail_hit_w - d->bar_w - BOARD_SCALE_PX(2);
     if (d->track) {
         lv_obj_set_pos(d->track, bar_x, 0);
         lv_obj_set_size(d->track, d->bar_w, vh);
@@ -630,18 +630,20 @@ static void grid_rail_apply(grid_data_t * d, int32_t pointer_y) {
     grid_update_thumb(d);
 }
 
-static bool grid_rail_point(grid_data_t * d, int32_t * out_y) {
+static bool grid_rail_point(grid_data_t * d, int32_t * out_x, int32_t * out_y) {
     lv_indev_t * indev = lv_indev_active();
     if (!indev || !d->rail) return false;
     lv_point_t p;
     lv_indev_get_point(indev, &p);
     lv_area_t area;
     lv_obj_get_coords(d->rail, &area);
+    *out_x = p.x - area.x1;
     *out_y = p.y - area.y1;
     return true;
 }
 
-/* Нажатие на полосу: бегунок под пальцем или скачок в точку нажатия; протяжка ведёт сетку. */
+/* Нажатие на полосу: бегунок под пальцем или скачок в точку нажатия; протяжка ведёт сетку.
+ * Левее видимой полосы (расширенная зона захвата) — относительный захват без скачка. */
 static void grid_rail_event_cb(lv_event_t * e) {
     grid_data_t * d = lv_event_get_user_data(e);
     if (!d || d->magic != GRID_MAGIC) return;
@@ -650,8 +652,8 @@ static void grid_rail_event_cb(lv_event_t * e) {
         d->sb_dragging = false;
         return;
     }
-    int32_t y = 0;
-    if (!grid_rail_point(d, &y)) return;
+    int32_t x = 0, y = 0;
+    if (!grid_rail_point(d, &x, &y)) return;
     if (code == LV_EVENT_PRESSED) {
         int32_t vh = lv_obj_get_height(d->self);
         int32_t range = lv_obj_get_scroll_top(d->self) + lv_obj_get_scroll_bottom(d->self);
@@ -663,8 +665,12 @@ static void grid_rail_event_cb(lv_event_t * e) {
         if (offset > range) offset = range;
         int32_t top = usable > 0 ? (int32_t) (((int64_t) usable * offset) / range) : 0;
         d->sb_dragging = true;
-        d->sb_grab_dy = (y >= top && y <= top + thumb_h) ? (y - top) : (thumb_h / 2);
-        grid_rail_apply(d, y);
+        if (x >= d->rail_hit_w - d->rail_w) {
+            d->sb_grab_dy = (y >= top && y <= top + thumb_h) ? (y - top) : (thumb_h / 2);
+            grid_rail_apply(d, y);
+        } else {
+            d->sb_grab_dy = y - top;
+        }
     } else if (code == LV_EVENT_PRESSING && d->sb_dragging) {
         grid_rail_apply(d, y);
     }
@@ -1102,7 +1108,8 @@ static void grid_create_rail(grid_data_t * d, lv_obj_t * parent, int32_t height)
     lv_obj_remove_style_all(rail);
     lv_obj_remove_flag(rail, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_flag(rail, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_set_size(rail, d->rail_w, height);
+    /* Ширина области захвата больше видимой полосы: тянется и чуть левее, сама полоса не растёт. */
+    lv_obj_set_size(rail, d->rail_hit_w, height);
     lv_obj_align(rail, LV_ALIGN_BOTTOM_RIGHT, 0, -HOME_INDICATOR_CONTENT_INSET);
     lv_obj_set_user_data(rail, d);
     d->rail = rail;
@@ -1147,6 +1154,7 @@ static void grid_measure(grid_data_t * d) {
     d->header_h = d->star_px + BOARD_SCALE_PX(16);
     d->bar_w = BOARD_SCALE_PX(6);
     d->rail_w = BOARD_SCALE_PX(28);
+    d->rail_hit_w = d->rail_w + BOARD_SCALE_PX(28);
     d->marker_w = BOARD_SCALE_PX(18);
     d->marker_h = lv_font_get_line_height(gui_theme_font(GUI_FONT_ROLE_SUBTEXT));
 }
