@@ -6,6 +6,8 @@
 #include "../settings/gui_settings.h"
 #include "../network/gui_network.h"
 #include "../library/collections/gui_books.h"
+#include "../video/gui_video_list.h"
+#include "../video/gui_video_play.h"
 #include "../text/rendering/gui_text_input.h"
 #include "../text/rendering/gui_text_view.h"
 #include "../player/screen/gui_lyrics.h"
@@ -426,6 +428,8 @@ static void build_startup_network_settings_screens(void) {
     GUI_BOOT_CHECKPOINT("gui_plugin_store_init done");
     gui_emulator_store_init();
     gui_books_init();
+    gui_video_list_init();
+    gui_video_play_init();
     build_power_off_countdown_popup();
     gui_queue_init();
 }

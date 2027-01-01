@@ -97,6 +97,19 @@ TINYALSA_XRUNS_STAMP = $(TINYALSA_DIR)/.compas_xruns
 $(TINYALSA_XRUNS_STAMP): $(TINYALSA_XRUNS_PATCH) $(TINYALSA_NATIVE_DSD_STAMP) scripts/tools/patches/apply-tracked-patch.sh
 	$(VENDOR_PATCH_APPLY) $(TINYALSA_DIR) $(TINYALSA_XRUNS_PATCH)
 	@touch $@
+# Video decoder (src/video): a trimmed static FFmpeg built for the target only.
+# The host build keeps the video UI and gets the stub decoder from video.c.
+VIDEO_PREFIX = $(CURDIR)/video-target
+FFMPEG_VER = 9.0.2
+FFMPEG_TARBALL = ffmpeg-$(FFMPEG_VER).tar.xz
+FFMPEG_URL = https://ffmpeg.org/releases/$(FFMPEG_TARBALL)
+FFMPEG_SRC = $(CURDIR)/ffmpeg-$(FFMPEG_VER)
+FFMPEG_LIB = $(VIDEO_PREFIX)/lib/libavcodec.a
+FFMPEG_CROSS_PREFIX = $(patsubst %gcc,%,$(CROSS_CC))
+FFMPEG_DECODERS = mpeg4 h264 mpeg2video mpeg1video aac_fixed mp3 mp2 ac3_fixed pcm_s16le
+FFMPEG_DEMUXERS = mov matroska avi mpegps
+FFMPEG_PARSERS = mpeg4video h264 mpegvideo aac mpegaudio ac3
+VIDEO_LIBS = $(VIDEO_PREFIX)/lib/libavformat.a $(VIDEO_PREFIX)/lib/libavcodec.a $(VIDEO_PREFIX)/lib/libavutil.a
 FAAD2_DIR = faad2
 ALAC_DIR = alac
 OPUS_DIR = opus
@@ -582,7 +595,7 @@ BUILD_STAMP_DEFINE = -DBUILD_STAMP=\"$(shell date +%Y-%m-%d_%H:%M)\"
 # #include <execinfo.h> resolves to on target: musl (unlike host's glibc)
 # ships no execinfo.h/backtrace() of its own, which is what main.c's SIGSEGV
 # handler needs. Host build doesn't need this -- glibc already provides it.
-TARGET_CFLAGS = $(CFLAGS) -I$(LIBEXECINFO_DIR) -I$(LVGL_DIR)/src -I$(TINYALSA_DIR)/include -Idbus_vendor_config -I$(DBUS_DIR) $(BOARD_DEFINE) $(TEST_BUILD_TAG_DEFINE) $(RELEASE_LABEL_DEFINE) $(UI_PERF_TRACE_DEFINE) $(UI_GESTURE_TRACE_DEFINE) $(UI_HITBOX_DEBUG_DEFINE) $(BUILD_STAMP_DEFINE) -I$(TINFL_DIR) -DMINIZ_NO_DEFLATE_APIS -DMINIZ_NO_ARCHIVE_APIS
+TARGET_CFLAGS = $(CFLAGS) -I$(LIBEXECINFO_DIR) -I$(LVGL_DIR)/src -I$(TINYALSA_DIR)/include -DVIDEO_CORE=1 -I$(VIDEO_PREFIX)/include -Idbus_vendor_config -I$(DBUS_DIR) $(BOARD_DEFINE) $(TEST_BUILD_TAG_DEFINE) $(RELEASE_LABEL_DEFINE) $(UI_PERF_TRACE_DEFINE) $(UI_GESTURE_TRACE_DEFINE) $(UI_HITBOX_DEBUG_DEFINE) $(BUILD_STAMP_DEFINE) -I$(TINFL_DIR) -DMINIZ_NO_DEFLATE_APIS -DMINIZ_NO_ARCHIVE_APIS
 # Compile target translation units into per-function/data sections so the
 # target linker's existing --gc-sections can discard unused library code.
 # Override with TARGET_CODE_SECTION_FLAGS= for staged linker-GC comparisons.
@@ -883,6 +896,38 @@ SNDFILE_OPTIONS = $(AUDIO_VENDOR_OPTIONS) -DENABLE_EXTERNAL_LIBS=OFF -DENABLE_MP
 HOST_AUDIO_LIBS = $(BUILD_HOST_DIR)/libwavpack/libwavpack.a $(BUILD_HOST_DIR)/libsndfile/libsndfile.a
 TARGET_AUDIO_LIBS = $(BUILD_TARGET_DIR)/libwavpack/libwavpack.a $(BUILD_TARGET_DIR)/libsndfile/libsndfile.a
 
+# FFmpeg has its own configure, not autoconf's. Everything is disabled first
+# and only the containers, codecs and parsers the player supports are enabled.
+# All MIPS SIMD extensions are off: the X1600 has none of them. Function/data
+# sections let the linker's --gc-sections drop what video never calls.
+$(FFMPEG_LIB): $(CROSS_CC)
+	@echo "Building static FFmpeg $(FFMPEG_VER) for the target..."
+	@if [ ! -f $(FFMPEG_TARBALL) ]; then \
+		curl -fsSL --retry 3 -o $(FFMPEG_TARBALL) $(FFMPEG_URL); \
+	fi
+	rm -rf $(FFMPEG_SRC) && tar xJf $(FFMPEG_TARBALL)
+	cd $(FFMPEG_SRC) && ./configure \
+		--prefix=$(VIDEO_PREFIX) \
+		--enable-cross-compile --cross-prefix=$(FFMPEG_CROSS_PREFIX) \
+		--arch=mipsel --target-os=linux --cpu=mips32r2 \
+		--extra-cflags="$(TARGET_CPU_FLAGS) -ffunction-sections -fdata-sections" \
+		--disable-mipsdsp --disable-mipsdspr2 --disable-msa --disable-mmi --disable-mipsfpu \
+		--disable-loongson2 --disable-loongson3 \
+		--enable-static --disable-shared --disable-pic \
+		--disable-everything --disable-autodetect --disable-programs --disable-doc \
+		--disable-network --disable-avdevice --disable-avfilter --disable-swscale --disable-swresample \
+		--disable-debug \
+		--enable-protocol=file \
+		$(addprefix --enable-decoder=,$(FFMPEG_DECODERS)) \
+		$(addprefix --enable-demuxer=,$(FFMPEG_DEMUXERS)) \
+		$(addprefix --enable-parser=,$(FFMPEG_PARSERS))
+	$(MAKE) -C $(FFMPEG_SRC)
+	$(MAKE) -C $(FFMPEG_SRC) install
+
+$(BUILD_TARGET_DIR)/video/video.o: $(FFMPEG_LIB)
+$(BUILD_TARGET_DIR)/video/subtitles.o: $(FFMPEG_LIB)
+$(BUILD_TARGET_DIR)/video/videoresume.o: $(FFMPEG_LIB)
+
 .PHONY: FORCE_AUDIO_VENDOR_CONFIG
 FORCE_AUDIO_VENDOR_CONFIG:
 $(BUILD_HOST_DIR)/.audio_vendor_config: FORCE_AUDIO_VENDOR_CONFIG
@@ -1168,8 +1213,8 @@ release:
 	    grep -aFq '$(RELEASE_LABEL)' $(TARGET_BIN) || { echo "$(TARGET_BIN) does not carry '$(RELEASE_LABEL)'" >&2; exit 1; };; esac
 	@echo '$(TARGET_BIN) is labelled $(RELEASE_LABEL)'
 
-$(TARGET_BIN): $(TARGET_OBJS) $(TARGET_CPU_FLAGS_STAMP) $(TARGET_AUDIO_LIBS) $(TARGET_VARIANT_STAMP) $(AUDIO_CODE_LOCK_LD) Makefile
-	$(CROSS_CXX) $(TARGET_CPU_FLAGS) -o $(BUILD_TARGET_DIR)/$(TARGET_BIN)_unstripped $(TARGET_OBJS) $(TARGET_AUDIO_LIBS) $(TARGET_LDFLAGS)
+$(TARGET_BIN): $(TARGET_OBJS) $(TARGET_CPU_FLAGS_STAMP) $(TARGET_AUDIO_LIBS) $(FFMPEG_LIB) $(TARGET_VARIANT_STAMP) $(AUDIO_CODE_LOCK_LD) Makefile
+	$(CROSS_CXX) $(TARGET_CPU_FLAGS) -o $(BUILD_TARGET_DIR)/$(TARGET_BIN)_unstripped $(TARGET_OBJS) $(TARGET_AUDIO_LIBS) $(VIDEO_LIBS) $(TARGET_LDFLAGS)
 	$(CROSS_STRIP) -s -o $@ $(BUILD_TARGET_DIR)/$(TARGET_BIN)_unstripped
 	@echo "Target build complete: File ready at '$(TARGET_BIN)'"
 
@@ -1325,7 +1370,7 @@ $(BUILD_TARGET_DIR)/libexecinfo/%.o: $(LIBEXECINFO_DIR)/%.c $(TARGET_CPU_FLAGS_S
 clean:
 	rm -rf build_host build_host_* build_target build_target_* build/rockbox-bootloader \
 	    compas_player_host compas_player_host_* compas_player_target compas_player_target_* \
-	    compas_loader compas_loader_* .compas_player_*.variant
+	    compas_loader compas_loader_* .compas_player_*.variant $(VIDEO_PREFIX) $(FFMPEG_SRC)
 
 # Companion to -MMD -MP in CFLAGS above (see that comment for the real-
 # device/real-build incident this exists to prevent) -- pulls in every

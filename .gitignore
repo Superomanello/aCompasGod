@@ -25,6 +25,9 @@ __pycache__/
 /opus/
 /opusfile/
 /tinyalsa/
+/ffmpeg-*/
+/video-target/
+/ffmpeg-*.tar.xz
 /third_party/libwavpack/
 /third_party/libsndfile/
 /toolchains/

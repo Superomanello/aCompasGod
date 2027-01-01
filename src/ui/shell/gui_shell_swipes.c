@@ -2,6 +2,7 @@
 #include "../home/home_swipe_page.h"
 #include "../player/lyrics/player_inline_lyrics.h"
 #include "../player/queue/player_queue_model.h"
+#include "../video/gui_video_play.h"
 #include <strings.h>
 
 /* Swipe-up-to-Home, swipe-left-to-Player, swipe-right-to-Back and
@@ -88,7 +89,7 @@ bool gui_shell_back_swipe_owns_press(void) {
  * overlay): no swipe-back and no navigation prefetch from them. */
 bool shell_screen_blocks_swipe(lv_obj_t * screen) {
     return screen == gui_lock_screen_get_screen() || screen == gui_text_input_get_screen() ||
-           screen == gui_text_view_get_screen() ||
+           screen == gui_text_view_get_screen() || screen == gui_video_play_get_screen() ||
            (screen == gui_busy_get_screen() && !gui_busy_is_cancellable());
 }
 
@@ -133,6 +134,7 @@ static bool home_swipe_candidate_at(lv_point_t p, int32_t h) {
     return gesture_home_state_is_eligible(&home_cfg, p.y) &&
            lv_screen_active() != gui_shell_get_home_screen() &&
            lv_screen_active() != gui_text_input_get_screen() &&
+           lv_screen_active() != gui_video_play_get_screen() &&
            lv_screen_active() != gui_busy_get_screen();
 }
 
@@ -148,6 +150,7 @@ static bool player_swipe_candidate_at(lv_point_t p) {
            lv_screen_active() != gui_track_info_get_screen() &&
            lv_screen_active() != gui_lock_screen_get_screen() &&
            lv_screen_active() != gui_text_view_get_screen() &&
+           lv_screen_active() != gui_video_play_get_screen() &&
            !gui_library_navigation_blocked() &&
            !player_swipe_press_excluded(p);
 }

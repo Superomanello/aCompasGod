@@ -477,6 +477,8 @@ APP_SRCS = \
     src/ui/text/rendering/gui_text_view.c \
     src/ui/updates/gui_update_notify.c \
     src/ui/updates/gui_updates.c \
+    src/ui/video/gui_video_list.c \
+    src/ui/video/gui_video_play.c \
     src/ui/widgets/builders/gui_play_bar.c \
     src/ui/widgets/builders/screen_builders.c \
     src/ui/widgets/builders/screen_builders_fill_slider.c \
@@ -491,6 +493,9 @@ APP_SRCS = \
     src/ui/widgets/lists/compact_list.c \
     src/ui/widgets/lists/compact_list_rows.c \
     src/ui/widgets/lists/scroll_blit.c \
+    src/video/subtitles.c \
+    src/video/video.c \
+    src/video/videoresume.c \
     $(wildcard src/ui/text/i18n/i18n_catalog_*.c) \
     $(wildcard src/ui/widgets/cover_flow/*.c)
 

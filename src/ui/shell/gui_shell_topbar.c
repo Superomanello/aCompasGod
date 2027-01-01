@@ -1,4 +1,5 @@
 #include "gui_shell_internal.h"
+#include "../video/gui_video_play.h"
 
 lv_obj_t * status_bar_band = NULL;
 lv_obj_t * clock_topbar_group = NULL;
@@ -69,7 +70,8 @@ void sync_player_topbar_visibility(lv_obj_t * screen) {
      * on the player, and with it player_dismiss_btn: leaving is by swipe or
      * button. This is the live state; build_flattened_transition_frame() sets
      * its own flags for a frame of an inactive player. */
-    bool hide = gui_shell_player_topbar_hidden(screen) || screen == gui_lock_screen_get_screen();
+    bool hide = gui_shell_player_topbar_hidden(screen) || screen == gui_lock_screen_get_screen() ||
+                screen == gui_video_play_get_screen();
     /* The quick drawer wins while it is open. It deliberately keeps the
      * status bar above itself (see open_quick_drawer()), which does nothing
      * when the Player has hidden it outright -- the drawer would slide down

@@ -849,6 +849,19 @@ static bool write_pipe_bounded(int fd, const char * p, size_t remaining, size_t 
     return true;
 }
 
+void audio_output_start(void) {
+    if (!caller_owns_output()) return;
+    if (active_target == OUTPUT_TARGET_LOCAL && alsa_pcm) pcm_start(alsa_pcm);
+}
+
+int audio_output_delay_ms(void) {
+    if (!caller_owns_output()) return -1;
+    if (active_target != OUTPUT_TARGET_LOCAL || !alsa_pcm || device_sample_rate == 0) return -1;
+    int frames = pcm_get_delay(alsa_pcm);
+    if (frames < 0) return -1;
+    return (int)((int64_t) frames * 1000 / device_sample_rate);
+}
+
 bool audio_output_write(const int16_t * buf, uint64_t frames, unsigned int channels, uint64_t * out_frames_written) {
     if (out_frames_written) *out_frames_written = 0;
     if (!caller_owns_output()) return false;

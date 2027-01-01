@@ -30,6 +30,8 @@
 #include "../network/gui_network.h"
 #include "../settings/gui_settings.h"
 #include "../library/collections/gui_books.h"
+#include "../video/gui_video_list.h"
+#include "../video/gui_video_play.h"
 #include "../library/browse/gui_file_manager.h"
 #include "../plugins/emulators/gui_emulator_store.h"
 #include "../plugins/emulators/gui_emulators.h"
@@ -91,6 +93,8 @@ static const reload_step_t teardown_steps[] = {
     STEP(gui_lock_screen_teardown),
     STEP(gui_file_manager_teardown),
     STEP(gui_books_teardown),
+    STEP(gui_video_play_teardown),
+    STEP(gui_video_list_teardown),
     STEP(gui_emulators_teardown),
     STEP(gui_emulator_store_teardown),
     STEP(gui_apps_teardown),
@@ -117,6 +121,8 @@ static const reload_step_t init_steps[] = {
     STEP(gui_emulator_store_init),
     STEP(gui_lock_screen_init),
     STEP(gui_books_init),
+    STEP(gui_video_list_init),
+    STEP(gui_video_play_init),
     STEP(build_power_off_countdown_popup),
     STEP(gui_queue_init),
     STEP(gui_plugins_init),

@@ -64,6 +64,9 @@ void gui_show_boot_splash(void);
  * clock callback to its low-overhead incremented runtime clock. */
 void gui_reset_interactive_timeout_baseline(void);
 
+/* Keeps the screen awake while a film is playing (see gui_screen_power.c). */
+void gui_video_keep_screen_on(bool hold);
+
 /* Tells the main loop (main.c) to drop the real time elapsed while the UI
  * thread was blocked on purpose, so LVGL's clock does not jump. */
 void main_loop_discard_elapsed_time(void);

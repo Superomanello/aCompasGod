@@ -8,6 +8,7 @@
 #include "../network/gui_network.h"
 #include "../player/screen/gui_lyrics.h"
 #include "../player/transport/player_seek_input.h"
+#include "../video/gui_video_play.h"
 #include "../network/subsonic/gui_subsonic.h"
 #include "../network/zvuk/gui_zvuk.h"
 #include "../../hardware/indicators/backlight.h"
@@ -33,6 +34,14 @@
 static uint32_t screen_off_since_tick = 0;
 static bool inactivity_dimmed = false;
 static bool lyrics_timeout_held = false;
+/* Film playing: the screen stays on until the film is paused, ends, or the
+ * user turns the screen off. */
+static bool video_timeout_held = false;
+static bool video_timeout_was_held = false;
+
+void gui_video_keep_screen_on(bool hold) {
+    video_timeout_held = hold;
+}
 
 /* Earliest possible inactivity age for the interactive UI. LVGL's display
  * inactivity timestamp can predate gui_init()'s splash -> Home transition
@@ -653,11 +662,21 @@ static bool physical_button_dispatch(button_mapping_action_t action,
     switch (action) {
         case BUTTON_MAPPING_ACTION_SCREEN_TOGGLE: physical_button_screen_toggle(); break;
         case BUTTON_MAPPING_ACTION_POWER_MENU: physical_button_power_menu(); break;
-        case BUTTON_MAPPING_ACTION_PLAY_PAUSE: if (!gui_player_transport_button(0)) toggle_play_pause(); break;
-        case BUTTON_MAPPING_ACTION_NEXT: if (!gui_player_transport_button(1)) gui_player_step_manual(1); break;
-        case BUTTON_MAPPING_ACTION_PREVIOUS: if (!gui_player_transport_button(-1)) gui_player_step_manual(-1); break;
+        case BUTTON_MAPPING_ACTION_PLAY_PAUSE:
+            if (gui_video_play_key(action)) break;
+            if (!gui_player_transport_button(0)) toggle_play_pause();
+            break;
+        case BUTTON_MAPPING_ACTION_NEXT:
+            if (gui_video_play_key(action)) break;
+            if (!gui_player_transport_button(1)) gui_player_step_manual(1);
+            break;
+        case BUTTON_MAPPING_ACTION_PREVIOUS:
+            if (gui_video_play_key(action)) break;
+            if (!gui_player_transport_button(-1)) gui_player_step_manual(-1);
+            break;
         case BUTTON_MAPPING_ACTION_SEEK_FORWARD:
         case BUTTON_MAPPING_ACTION_SEEK_BACKWARD:
+            if (gui_video_play_key(action)) break;
             gui_player_hw_seek_steps(action == BUTTON_MAPPING_ACTION_SEEK_FORWARD ? 1 : -1,
                 (int)count, first || gesture == BUTTON_MAPPING_GESTURE_TAP ||
                 gesture == BUTTON_MAPPING_GESTURE_DOUBLE);
@@ -945,21 +964,27 @@ static void poll_screen_inactivity_timeout(void) {
      * Never wake a screen the user explicitly turned off. */
     bool lyrics_screen_active = current_settings.lyrics_keep_screen_on &&
         gui_lyrics_is_visible();
-    if (lyrics_timeout_held && !lyrics_screen_active && screen_on_before_timeout) {
+    /* Film playing: no dimming or timeout, like visible lyrics. Turning the
+     * screen off by hand is never prevented. */
+    bool video_screen_active = video_timeout_held && screen_on_before_timeout;
+    if ((lyrics_timeout_held || video_timeout_was_held) &&
+        !lyrics_screen_active && !video_screen_active && screen_on_before_timeout) {
         gui_reset_interactive_timeout_baseline();
         screen_inactive_ms = 0;
     }
     lyrics_timeout_held = lyrics_screen_active && screen_on_before_timeout;
+    video_timeout_was_held = video_screen_active;
+    bool keep_screen_awake = lyrics_screen_active || video_screen_active;
     uint32_t active_dim_delay_ms = (uint32_t) current_settings.screen_dim_delay_seconds * 1000;
     if (current_settings.screen_timeout_enabled && active_dim_delay_ms >= (uint32_t) current_settings.screen_timeout_seconds * 1000) {
         active_dim_delay_ms = UINT32_MAX; /* Prevent dimming if delay exceeds or equals timeout */
     }
     if (current_settings.screen_dimming_enabled && screen_on_before_timeout &&
-        !inactivity_dimmed && !lyrics_screen_active && screen_inactive_ms >= active_dim_delay_ms) {
+        !inactivity_dimmed && !keep_screen_awake && screen_inactive_ms >= active_dim_delay_ms) {
         backlight_set_dimmed(true);
         inactivity_dimmed = true;
     } else if (screen_on_before_timeout && inactivity_dimmed &&
-               (!current_settings.screen_dimming_enabled || lyrics_screen_active || screen_inactive_ms < active_dim_delay_ms)) {
+               (!current_settings.screen_dimming_enabled || keep_screen_awake || screen_inactive_ms < active_dim_delay_ms)) {
         backlight_set_dimmed(false);
         inactivity_dimmed = false;
     }
@@ -967,7 +992,7 @@ static void poll_screen_inactivity_timeout(void) {
     /* The simulator has no power button to wake it, and a sleeping screen
      * disables every input, so the host never times out. */
     if (current_settings.screen_timeout_enabled && backlight_screen_is_on() &&
-        !lyrics_screen_active &&
+        !keep_screen_awake &&
         screen_inactive_ms >= (uint32_t) current_settings.screen_timeout_seconds * 1000) {
         request_screen_power(false);
         inactivity_dimmed = false;

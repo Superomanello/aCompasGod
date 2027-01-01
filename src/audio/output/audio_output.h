@@ -80,6 +80,14 @@ bool audio_output_dop_supported(void);
  * and returns false with *out_frames_written = 0. */
 bool audio_output_write(const int16_t * buf, uint64_t frames, unsigned int channels, uint64_t * out_frames_written);
 
+/* Starts the local ALSA stream without waiting for its buffer to fill.
+ * No-op for Bluetooth/USB pipes and for non-owner threads. */
+void audio_output_start(void);
+
+/* Frames still waiting in the local PCM, in milliseconds; -1 when unknown
+ * (no local PCM open, another output route, or non-owner thread). */
+int audio_output_delay_ms(void);
+
 /* Playback health counters, plain atomics written by the audio thread
  * around its ALSA writes and read from anywhere. Underruns are the ones
  * tinyalsa recovered silently. slowest_us is the longest time the audio

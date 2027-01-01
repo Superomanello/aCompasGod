@@ -15,6 +15,7 @@
 #include "gui_shell.h"
 #include "../plugins/manage/gui_plugin_manage.h"
 #include "../library/collections/gui_books.h"
+#include "../video/gui_video_play.h"
 #include "../settings/lock/gui_lock_screen.h"
 #include "../text/rendering/gui_text_input.h"
 #include "../text/rendering/gui_text_view.h"
@@ -850,7 +851,8 @@ void nav_sync_home_indicator(lv_obj_t * screen) {
     gui_shell_set_home_indicator_visible(current_settings.setup_complete &&
                                          current_settings.swipe_up_home_enabled &&
                                          screen != gui_shell_get_home_screen() &&
-                                         screen != gui_lock_screen_get_screen());
+                                         screen != gui_lock_screen_get_screen() &&
+                                         screen != gui_video_play_get_screen());
 }
 
 /* Interactive swipe state (player_swipe_* and back_swipe_*) lives in
