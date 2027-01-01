@@ -900,7 +900,7 @@ TARGET_AUDIO_LIBS = $(BUILD_TARGET_DIR)/libwavpack/libwavpack.a $(BUILD_TARGET_D
 # and only the containers, codecs and parsers the player supports are enabled.
 # All MIPS SIMD extensions are off: the X1600 has none of them. Function/data
 # sections let the linker's --gc-sections drop what video never calls.
-$(FFMPEG_LIB): $(CROSS_CC)
+$(FFMPEG_LIB): $(TARGET_CPU_FLAGS_STAMP)
 	@echo "Building static FFmpeg $(FFMPEG_VER) for the target..."
 	@if [ ! -f $(FFMPEG_TARBALL) ]; then \
 		curl -fsSL --retry 3 -o $(FFMPEG_TARBALL) $(FFMPEG_URL); \
