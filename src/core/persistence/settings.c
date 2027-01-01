@@ -164,6 +164,7 @@ static const pfield_t plain_fields[] = {
     PF("idle_suspend_enabled", PF_BOOL, idle_suspend_enabled),
     PF("idle_suspend_default_migrated", PF_BOOL, idle_suspend_default_migrated),
     PF("music_cover_flow_default_migrated", PF_BOOL, music_cover_flow_default_migrated),
+    PF("calm_accent_default_migrated", PF_BOOL, calm_accent_default_migrated),
     PF("usb_mode", PF_INT, usb_mode),
     PF("wireless_adb", PF_BOOL, wireless_adb_enabled),
     PF("usb_dac_mode", PF_BOOL, usb_dac_mode_enabled),
@@ -539,6 +540,7 @@ static void set_defaults(player_settings_t * out) {
     out->volume_lock_screen_off = false;
     out->hw_seek_step_seconds = 3;
     out->accent_color = DEFAULT_ACCENT_COLOR;
+    out->calm_accent_default_migrated = true; /* fresh installs already use the calm accent */
     out->accent_dynamic = false;
     out->lyrics_accent_dynamic = true;
     out->accent_dynamic_color = 0;
@@ -707,6 +709,13 @@ static void migrate_music_cover_flow_default(player_settings_t * out) {
 }
 #undef LEGACY_MUSIC_ORDER
 
+/* Once: the old deep-red default becomes the calm steel-blue default.
+ * An accent the user picked themselves is kept. */
+static void migrate_calm_accent_default(player_settings_t * out) {
+    if (out->calm_accent_default_migrated) return;
+    if ((out->accent_color & 0xFFFFFF) == 0xB0142B) out->accent_color = DEFAULT_ACCENT_COLOR;
+    out->calm_accent_default_migrated = true;
+}
 int settings_charge_limit(const player_settings_t * settings) {
     return settings->charge_limiter_enabled ? settings->charge_limit_percent : 0;
 }
@@ -1052,6 +1061,7 @@ bool settings_load(player_settings_t * out) {
     out->setup_complete = true;
     out->player_layout[0] = '\0'; /* a file without the key keeps the built-in layout */
     out->music_cover_flow_default_migrated = false; /* a file without the key is an existing user */
+    out->calm_accent_default_migrated = false; /* a file without the key is an existing user */
     /* Room for the longest order text plus its key name. */
     static char line[UI_ORDER_TEXT_MAX + 32]; /* off the stack; settings_load runs on the main thread only */
     _Static_assert(sizeof(line) > sizeof("quick_drawer_order=") + UI_ORDER_TEXT_MAX + 1,
@@ -1067,6 +1077,7 @@ bool settings_load(player_settings_t * out) {
 
     clamp_loaded_settings(out, &load);
     migrate_music_cover_flow_default(out);
+    migrate_calm_accent_default(out);
     if (!load.play_button_mapping_seen) migrate_play_button_mode(out);
 
     /* Keep the marker key readable/writable for compatibility, but never
@@ -1123,7 +1134,6 @@ static void write_subsonic_and_files_root(FILE * f, const player_settings_t * se
         fprintf(f, "subsonic_saved_%d_verify_tls=%d\n", i, settings->subsonic_saved[i].verify_tls ? 1 : 0);
     }
 }
-
 static void write_dac_settings(FILE * f, const player_settings_t * settings) {
     fprintf(f, "dac_filter=%d\n", settings->dac_filter >= 0 && settings->dac_filter <= 3 ? settings->dac_filter : 0);
     fprintf(f, "dac_dre=%d\n", settings->dac_dre ? 1 : 0);
@@ -1132,7 +1142,6 @@ static void write_dac_settings(FILE * f, const player_settings_t * settings) {
             settings->usb_dsd_output <= USB_DSD_OUTPUT_DOP
                 ? settings->usb_dsd_output : USB_DSD_OUTPUT_PCM);
 }
-
 static void write_bluetooth_settings(FILE * f, const player_settings_t * settings) {
     fprintf(f, "bt_sample_rate=%u\n", settings->bt_sample_rate);
     for (int i = 0; i < settings->bt_device_rate_count && i < BT_DEVICE_RATE_MAX; i++)
@@ -1142,7 +1151,6 @@ static void write_bluetooth_settings(FILE * f, const player_settings_t * setting
     bt_rc_trust_settings_write(f, settings);
     fprintf(f, "bt_last_output_mac=%s\n", settings->bt_last_output_mac);
 }
-
 static void write_remote_control_pin(FILE * f, const player_settings_t * settings) {
     char pin[sizeof(settings->remote_control_pin)];
     pthread_mutex_lock(&settings_pin_mutex);
@@ -1150,7 +1158,6 @@ static void write_remote_control_pin(FILE * f, const player_settings_t * setting
     pthread_mutex_unlock(&settings_pin_mutex);
     fprintf(f, "remote_control_pin=%s\n", pin);
 }
-
 static void write_topbar_settings(FILE * f, const player_settings_t * settings) {
     fprintf(f, "topbar_hidden_elements=%u\n", settings->topbar_hidden_elements & TOPBAR_HIDE_ALL);
     fprintf(f, "topbar_clock_position=%d\n",
@@ -1158,7 +1165,6 @@ static void write_topbar_settings(FILE * f, const player_settings_t * settings) 
             settings->topbar_clock_position <= TOPBAR_CLOCK_RIGHT
                 ? settings->topbar_clock_position : TOPBAR_CLOCK_CENTER);
 }
-
 static void write_library_order(FILE * f, const player_settings_t * settings) {
     fprintf(f, "file_sort_mode=%d\n", settings->file_sort_mode == 1 ? 1 : 0);
     fprintf(f, "album_sort_mode=%d\n", album_sort_mode_valid(settings->album_sort_mode) ? settings->album_sort_mode : 0);
@@ -1169,7 +1175,6 @@ static void write_library_order(FILE * f, const player_settings_t * settings) {
     fprintf(f, "album_artist_albums_sort_mode=%d\n", settings->album_artist_albums_sort_mode >= 0 && settings->album_artist_albums_sort_mode <= 2 ? settings->album_artist_albums_sort_mode : 0);
     fprintf(f, "genre_view_mode=%d\n", settings->genre_view_mode >= 0 && settings->genre_view_mode <= 3 ? settings->genre_view_mode : 0);
 }
-
 static void write_setup_plugins(FILE * f, const player_settings_t * settings) {
     for (int i = 0; i < SETTINGS_SETUP_PLUGIN_MAX; ++i) {
         const char * id = valid_setup_plugin_id(settings->setup_plugin_ids[i]) ? settings->setup_plugin_ids[i] : "";
@@ -1179,7 +1184,6 @@ static void write_setup_plugins(FILE * f, const player_settings_t * settings) {
         ? settings->setup_layout_plugin_id : "";
     fprintf(f, "setup_layout_plugin_id=%s\n", layout_id);
 }
-
 static bool settings_write_file(const player_settings_t * settings) {
     ui_customization_t ui_defaults;
     ui_customization_defaults(&ui_defaults);
@@ -1199,7 +1203,6 @@ static bool settings_write_file(const player_settings_t * settings) {
         close(settings_fd);
         return false;
     }
-
     plain_fields_write(f, settings);
     fprintf(f, "volume=%.3f\n", (double) settings->volume);
     fprintf(f, "last_position=%.3f\n", settings->last_position);
@@ -1226,7 +1229,6 @@ static bool settings_write_file(const player_settings_t * settings) {
     fprintf(f, "player_layout=%s\n", settings->player_layout);
     fprintf(f, "language=%s\n", settings->language[0] ? settings->language : "en");
     write_setup_plugins(f, settings);
-
     bool write_ok = !ferror(f) && fflush(f) == 0;
     if (write_ok && fsync(fileno(f)) != 0) write_ok = false;
     if (fclose(f) != 0) write_ok = false;
@@ -1241,12 +1243,10 @@ static bool settings_write_file(const player_settings_t * settings) {
     chmod(SETTINGS_FILE_PATH, 0600);
     return fsync_settings_dir();
 }
-
 static bool settings_write_failed;
 static void settings_record_write(const player_settings_t *settings) {
     settings_write_failed = !settings_write_file(settings);
 }
-
 /* Both synchronous callers and the coalescing worker share the same tmp
  * file, so writes must be serialized. The generation prevents an older
  * queued snapshot from landing after a newer synchronous save. */

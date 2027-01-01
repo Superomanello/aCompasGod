@@ -172,7 +172,7 @@ bool startup_splash_install(const char *source, int width, int height, const cha
 
 void startup_splash_get_tint(bool *enabled, uint32_t *accent) {
     if (enabled) *enabled = false;
-    if (accent) *accent = 0xB0142B; /* DEFAULT_ACCENT_COLOR */
+    if (accent) *accent = 0x427BA6; /* DEFAULT_ACCENT_COLOR */
     int dir = open_data_dir(false);
     if (dir < 0) return;
     const char *settings_name = strrchr(SETTINGS_FILE_PATH, '/');
@@ -201,7 +201,7 @@ void startup_splash_get_tint(bool *enabled, uint32_t *accent) {
     uint32_t dynamic_color = 0;
     /* Settings predating setup belong to existing users, as in settings_load(). */
     bool setup_complete = true;
-    uint32_t color = 0xB0142B; /* DEFAULT_ACCENT_COLOR */
+    uint32_t color = 0x427BA6; /* DEFAULT_ACCENT_COLOR */
     size_t start = 0;
     while (start < used) {
         size_t end = start;

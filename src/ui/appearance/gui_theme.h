@@ -7,16 +7,17 @@
 #define ACCENT_PALETTE_COUNT 16
 /* Native defaults only: live surfaces/text continue to use mutable styles
  * so plugin palettes (including light themes) remain authoritative.
- * KDE Breeze Dark (Plasma 6): View background and alternate, Button
- * background, Normal and Inactive text. Pressed is the text mixed 12.5% over
- * a row; border is Breeze's frame, the text mixed 20% over a card. */
-#define GUI_COLOR_SCREEN 0x141618
-#define GUI_COLOR_ROW GUI_COLOR_SCREEN
-#define GUI_COLOR_PANEL 0x292C30
-#define GUI_COLOR_PRESSED 0x393B3D
-#define GUI_COLOR_PRIMARY 0xFCFCFC
-#define GUI_COLOR_SECONDARY 0xA1A9B1
-#define GUI_COLOR_BORDER 0x535659
+ * Calm Dark: deep slate background, softly lifted charcoal surfaces, soft
+ * off-white text and a muted cool-grey secondary. Frames and separators are
+ * derived as low-contrast mixes in gui_theme_update_surface_contrast() so
+ * both the native palette and plugin light themes stay quiet. */
+#define GUI_COLOR_SCREEN 0x0E1116
+#define GUI_COLOR_ROW 0x12171D
+#define GUI_COLOR_PANEL 0x181E26
+#define GUI_COLOR_PRESSED 0x232B34
+#define GUI_COLOR_PRIMARY 0xE8ECF1
+#define GUI_COLOR_SECONDARY 0x8E9AA8
+#define GUI_COLOR_BORDER 0x2B3440
 #define GUI_ROW_GAP 0
 /* Frameless Breeze views reach the page edges. */
 #define GUI_LIST_SIDE_MARGIN 0
@@ -33,14 +34,14 @@
  * fixed-size progress_bg.png/progress.png art (gui_player.c's own comment
  * at that call site explains why; confirmed via the real asset files,
  * both exactly 440x12 -- LVGL doesn't stretch a bg_image to fit). */
-#define SLIDER_TRACK_HEIGHT BOARD_SCALE_PX(12)
+#define SLIDER_TRACK_HEIGHT BOARD_SCALE_PX(8)
 /* Knob diameter is track height plus pad on both sides -- lv_slider.c's
- * position_knob() ignores LV_PART_KNOB width/height. Breeze at 2x density:
- * a 40px handle over a 12px groove, with a 2px outline.
+ * position_knob() ignores LV_PART_KNOB width/height. Minimal form: a slim
+ * 28px accent handle over an 8px groove, with no outline.
  * (Both scale together with SLIDER_TRACK_HEIGHT so the knob keeps the same
  * proportional relationship to the track on narrower boards.) */
-#define SLIDER_KNOB_SIZE BOARD_SCALE_PX(40)
-#define SLIDER_KNOB_BORDER_WIDTH BOARD_SCALE_PX(2)
+#define SLIDER_KNOB_SIZE BOARD_SCALE_PX(28)
+#define SLIDER_KNOB_BORDER_WIDTH 0
 #define SLIDER_KNOB_PAD ((SLIDER_KNOB_SIZE - SLIDER_TRACK_HEIGHT) / 2)
 
 typedef enum {

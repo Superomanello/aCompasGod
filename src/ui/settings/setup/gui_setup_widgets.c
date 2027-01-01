@@ -21,7 +21,7 @@ void setup_add_badge_title(lv_obj_t * parent, setup_badge_t kind, const char * g
     lv_obj_set_style_bg_color(badge, lv_color_hex(GUI_COLOR_PANEL), 0);
     lv_obj_set_style_bg_opa(badge, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(badge, LV_MAX(1, SETUP_FRAME_W / 2), 0);
-    lv_obj_set_style_border_color(badge, lv_color_mix(SETUP_TEXT, lv_color_hex(GUI_COLOR_PANEL), 51), 0);
+    lv_obj_set_style_border_color(badge, lv_color_mix(SETUP_TEXT, lv_color_hex(GUI_COLOR_PANEL), 16), 0);
     lv_obj_set_style_pad_all(badge, 0, 0);
     setup_no_scrollbar(badge);
     if (kind == BADGE_DISC) {
@@ -313,7 +313,7 @@ void setup_add_journey(void) {
             lv_obj_set_style_radius(chip, SETUP_RADIUS, 0);
             lv_obj_set_style_border_width(chip, LV_MAX(1, SETUP_FRAME_W / 2), 0);
             lv_obj_set_style_border_color(chip, i + 1 == position ? accent_lv_color()
-                : lv_color_mix(SETUP_TEXT, lv_color_hex(GUI_COLOR_PANEL), 51), 0);
+                : lv_color_mix(SETUP_TEXT, lv_color_hex(GUI_COLOR_PANEL), 16), 0);
             setup_no_scrollbar(chip);
             lv_obj_set_style_pad_top(chip, 0, 0);
             lv_obj_set_style_pad_bottom(chip, 0, 0);
@@ -369,7 +369,7 @@ lv_obj_t * setup_suggested_plugin(lv_obj_t * parent, const char * name, const ch
     lv_obj_set_style_bg_color(badge, lv_color_hex(GUI_COLOR_PANEL), 0);
     lv_obj_set_style_bg_opa(badge, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(badge, LV_MAX(1, SETUP_FRAME_W / 2), 0);
-    lv_obj_set_style_border_color(badge, lv_color_mix(SETUP_TEXT, lv_color_hex(GUI_COLOR_PANEL), 51), 0);
+    lv_obj_set_style_border_color(badge, lv_color_mix(SETUP_TEXT, lv_color_hex(GUI_COLOR_PANEL), 16), 0);
     lv_obj_set_style_pad_all(badge, 0, 0);
     setup_no_scrollbar(badge);
     lv_obj_remove_flag(badge, LV_OBJ_FLAG_CLICKABLE);

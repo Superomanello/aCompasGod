@@ -64,7 +64,7 @@ int32_t ui_list_row_width(void);
 #define LIST_ROW_HEIGHT GUI_ROW_HEIGHT
 #define MUSIC_LIST_ROW_HEIGHT GUI_MUSIC_ROW_HEIGHT
 #define LIST_ROW_RADIUS 0
-#define GUI_CORNER_RADIUS BOARD_SCALE_PX(10)
+#define GUI_CORNER_RADIUS BOARD_SCALE_PX(16)
 #define LIST_ROW_BG_COLOR lv_color_hex(GUI_COLOR_ROW)
 #define LIST_ROW_FONT app_font_22 /* see fallback_font.h -- same metrics as lv_font_montserrat_22, plus a non-Latin fallback */
 #define LIST_ROW_LABEL_INSET GUI_TEXT_INSET

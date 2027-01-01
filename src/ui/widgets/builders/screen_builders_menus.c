@@ -13,7 +13,7 @@
  * lists and their row decoration. */
 
 #define ICON_GRID_ICON_LABEL_GAP 4
-#define ICON_GRID_CARD_GAP BOARD_SCALE_PX(16)
+#define ICON_GRID_CARD_GAP BOARD_SCALE_PX(20)
 
 /* Tile inner padding in px -- a named constant since the manual
  * absolute-positioning math below needs the exact same number used by the

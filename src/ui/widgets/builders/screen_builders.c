@@ -57,8 +57,8 @@ static void marquee_label_changed_cb(lv_event_t * e) {
         ui_marquee_list_changed(lv_event_get_target(e));
 }
 
-/* Card tiles: a filled squircle card, no outline. */
-#define ICON_GRID_TILE_RADIUS BOARD_SCALE_PX(20)
+/* Card tiles: a softly rounded filled card, no outline. */
+#define ICON_GRID_TILE_RADIUS BOARD_SCALE_PX(24)
 
 /* Shared mutable theme styles updated in place via lv_obj_report_style_change()
  * (separate from style_accent so screen/card backgrounds do not follow accent
@@ -124,7 +124,7 @@ static lv_theme_t breeze_theme;
 static void breeze_theme_apply(lv_theme_t * theme, lv_obj_t * obj) {
     (void)theme;
     if (lv_obj_check_type(obj, &lv_switch_class)) {
-        lv_obj_set_size(obj, BOARD_SCALE_PX(72), BOARD_SCALE_PX(36));
+        lv_obj_set_size(obj, BOARD_SCALE_PX(64), BOARD_SCALE_PX(32));
         lv_obj_set_ext_click_area(obj, BOARD_MIN_TOUCH_PX / 2);
         lv_obj_add_style(obj, &style_theme_switch_track, LV_PART_MAIN);
         lv_obj_add_style(obj, &style_theme_switch_knob, LV_PART_KNOB);
@@ -245,7 +245,7 @@ static void init_surface_styles(void) {
     lv_style_set_width(&style_theme_scrollbar, BOARD_SCALE_PX(6));
     lv_style_set_radius(&style_theme_scrollbar, LV_RADIUS_CIRCLE);
     lv_style_set_pad_hor(&style_theme_scrollbar, BOARD_SCALE_PX(2));
-    lv_style_set_bg_opa(&style_theme_scrollbar, LV_OPA_50);
+    lv_style_set_bg_opa(&style_theme_scrollbar, LV_OPA_40);
     lv_style_init(&style_theme_switch_track);
     lv_style_set_bg_opa(&style_theme_switch_track, LV_OPA_COVER);
     lv_style_init(&style_theme_switch_knob);

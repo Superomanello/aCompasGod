@@ -41,9 +41,9 @@ void gui_theme_set_titlebar_tint(bool on) {
 }
 
 const uint32_t accent_palette[ACCENT_PALETTE_COUNT] = {
-    0x2196F3, /* blue */
+    0xB0142B, /* deep red (legacy default, still selectable) */
     0x4CAF50, /* green */
-    DEFAULT_ACCENT_COLOR, /* deep red (default) */
+    DEFAULT_ACCENT_COLOR, /* calm steel blue (default) */
     0xFF9800, /* orange */
     0x9C27B0, /* purple */
     0x009688, /* teal */
@@ -142,26 +142,25 @@ void gui_theme_update_surface_contrast(void) {
         lv_style_get_prop(&style_theme_card_bg, LV_STYLE_BG_COLOR, &card) != LV_STYLE_RES_FOUND) return;
     /* Contrast follows the plugin's own foreground, so a light palette
      * darkens on press instead of flashing a hardcoded charcoal surface. */
-    lv_style_set_bg_color(&list_row_pressed_style, lv_color_mix(text.color, row.color, 32));
-    /* Breeze's frame contrast: the text mixed 20% over the surface. */
-    lv_style_set_border_color(&style_theme_card_bg, lv_color_mix(text.color, card.color, 51));
-    /* Icon-grid tiles: Breeze's frame outline is the text mixed 20% over
-     * the surface (KDE's default frame contrast). */
+    lv_style_set_bg_color(&list_row_pressed_style, lv_color_mix(text.color, row.color, 28));
+    /* Calm surfaces: frames and dividers sit only a few percent above the
+     * surface, so lists and cards stay quiet without hard outlines. */
+    lv_style_set_border_color(&style_theme_card_bg, lv_color_mix(text.color, card.color, 16));
     lv_style_set_bg_color(&style_theme_tile, card.color);
-    lv_style_set_border_color(&style_theme_tile, lv_color_mix(text.color, card.color, 51));
-    lv_style_set_bg_color(&style_theme_tile_pressed, lv_color_mix(text.color, card.color, 32));
-    /* Window lies 60% from View to Window alternate (32,35,38). */
-    lv_color_t popup = lv_color_mix(card.color, row.color, 153);
+    lv_style_set_border_color(&style_theme_tile, lv_color_mix(text.color, card.color, 16));
+    lv_style_set_bg_color(&style_theme_tile_pressed, lv_color_mix(text.color, card.color, 28));
+    /* Popups: one gentle step above the card surface. */
+    lv_color_t popup = lv_color_mix(text.color, card.color, 16);
     lv_style_set_bg_color(&style_theme_popup_surface, popup);
-    lv_style_set_border_color(&style_theme_popup_surface, lv_color_mix(text.color, popup, 51));
-    /* Breeze View alternate: (20,22,24) -> (29,31,34), the text about 4% over the surface. */
-    lv_style_set_bg_color(&style_theme_row_alternate, lv_color_mix(text.color, row.color, 10));
-    /* Rows take the same frame over their own surface. */
-    lv_color_t frame = lv_color_mix(text.color, row.color, 51);
+    lv_style_set_border_color(&style_theme_popup_surface, lv_color_mix(text.color, popup, 16));
+    /* Alternate rows: the faintest lift over the row surface. */
+    lv_style_set_bg_color(&style_theme_row_alternate, lv_color_mix(text.color, row.color, 8));
+    /* Rows keep a very light separator over their own surface. */
+    lv_color_t frame = lv_color_mix(text.color, row.color, 16);
     lv_style_set_border_color(&list_row_style, frame);
     lv_style_set_border_color(&pill_row_bg_style, frame);
     lv_style_set_bg_color(&style_theme_scrollbar, text.color);
-    lv_style_set_bg_color(&style_theme_switch_track, lv_color_mix(text.color, row.color, 64));
+    lv_style_set_bg_color(&style_theme_switch_track, lv_color_mix(text.color, row.color, 40));
     /* The knob is the lighter of text and surface: light on a dark theme,
      * a framed white knob on a light one. */
     bool light_surface = !gui_theme_prefers_light_text(row.color);

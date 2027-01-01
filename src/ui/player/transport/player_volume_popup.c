@@ -109,7 +109,7 @@ static void volume_popup_track_event_cb(lv_event_t * e) {
 void configure_native_slider_rail(lv_obj_t * slider) {
     lv_obj_set_style_bg_image_src(slider, NULL, LV_PART_MAIN);
     lv_obj_set_style_bg_image_src(slider, NULL, LV_PART_INDICATOR);
-    lv_obj_set_style_bg_color(slider, lv_color_make(132, 134, 132), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(slider, lv_color_make(126, 138, 150), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(slider, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(slider, LV_OPA_COVER, LV_PART_INDICATOR);
     lv_obj_set_style_radius(slider, LV_RADIUS_CIRCLE, LV_PART_MAIN);

@@ -586,8 +586,8 @@ static void grid_update_scrollbar(grid_data_t * d) {
         return;
     }
     lv_color_t accent = lv_color_hex(gui_theme_accent_rgb());
-    lv_color_t text = grid_style_color(&style_theme_text_primary, LV_STYLE_TEXT_COLOR, 0xFCFCFC);
-    lv_color_t bg = grid_style_color(&style_theme_screen_bg, LV_STYLE_BG_COLOR, 0x101010);
+    lv_color_t text = grid_style_color(&style_theme_text_primary, LV_STYLE_TEXT_COLOR, 0xE8ECF1);
+    lv_color_t bg = grid_style_color(&style_theme_screen_bg, LV_STYLE_BG_COLOR, 0x0E1116);
     int32_t thumb_h = grid_thumb_height(d, vh, range);
     int32_t bar_x = d->rail_hit_w - d->bar_w - BOARD_SCALE_PX(2);
     if (d->track) {
@@ -1170,7 +1170,7 @@ static void grid_create_tile(grid_data_t * d, int slot) {
     lv_obj_remove_flag(cover, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_size(cover, d->cover_px, d->cover_px);
     lv_obj_set_pos(cover, 0, 0);
-    lv_obj_set_style_radius(cover, BOARD_SCALE_PX(10), 0);
+    lv_obj_set_style_radius(cover, BOARD_SCALE_PX(14), 0);
     lv_obj_set_style_clip_corner(cover, true, 0);
     lv_obj_add_style(cover, &style_theme_card_bg, 0);
     lv_obj_set_style_bg_opa(cover, LV_OPA_COVER, 0);
@@ -1277,7 +1277,7 @@ static lv_color_t grid_glyph_color(void) {
     lv_style_value_t value;
     if (lv_style_get_prop(&style_theme_text_primary, LV_STYLE_TEXT_COLOR, &value) == LV_STYLE_RES_FOUND)
         return value.color;
-    return lv_color_hex(0xFCFCFC);
+    return lv_color_hex(0xE8ECF1);
 }
 
 static lv_obj_t * grid_glyph_box(lv_obj_t * button, lv_color_t color,

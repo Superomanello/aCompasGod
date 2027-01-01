@@ -9,7 +9,7 @@
 /* Blends the library's album glyph, centred, over the surface colour. */
 static void paint_placeholder(uint16_t * px, int face) {
     lv_style_value_t v = { 0 };
-    lv_color_t bg = lv_color_hex(0x292C30);
+    lv_color_t bg = lv_color_hex(0x181E26);
     if (lv_style_get_prop(&style_theme_card_bg, LV_STYLE_BG_COLOR, &v) == LV_STYLE_RES_FOUND) bg = v.color;
     uint16_t fill = lv_color_to_u16(bg);
     for (int i = 0; i < face * face; i++) px[i] = fill;

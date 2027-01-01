@@ -547,7 +547,7 @@ lv_obj_t * add_cover_card(lv_obj_t * list, const char * label,
     lv_obj_set_size(cover, card_w, cover_h);
     lv_obj_add_style(cover, &style_theme_card_bg, 0);
     lv_obj_set_style_bg_opa(cover, LV_OPA_COVER, 0);
-    lv_obj_set_style_radius(cover, BOARD_SCALE_PX(10), 0);
+    lv_obj_set_style_radius(cover, BOARD_SCALE_PX(14), 0);
     lv_obj_set_style_clip_corner(cover, true, 0);
     lv_obj_set_style_border_width(cover, 0, 0);
     lv_obj_set_style_border_color(cover, lv_color_white(), 0);

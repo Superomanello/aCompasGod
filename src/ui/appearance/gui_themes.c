@@ -922,7 +922,7 @@ static void scan_dir_recursive(const char *base_dir, const char *sub_prefix,
     closedir(d);
 }
 
-#define BREEZE_DARK_PREVIEW "themes/breeze_dark.png"
+#define NATIVE_DARK_PREVIEW "themes/breeze_dark.png" /* asset keeps its shipped name */
 
 size_t gui_themes_scan(gui_theme_entry_t *out_entries, size_t max_entries) {
     if (!out_entries || max_entries == 0) return 0;
@@ -932,8 +932,8 @@ size_t gui_themes_scan(gui_theme_entry_t *out_entries, size_t max_entries) {
     /* Entry 0 is ALWAYS Default */
     gui_theme_entry_t *def = &out_entries[count++];
     def->filename[0] = '\0';
-    /* The native palette is KDE Breeze Dark; a proper name, not translated. */
-    snprintf(def->name, sizeof(def->name), "%s", "Breeze Dark");
+    /* The native palette is Calm Dark; a proper name, not translated. */
+    snprintf(def->name, sizeof(def->name), "%s", "Calm Dark");
     def->fullpath[0] = '\0';
     def->is_default = true;
     def->preview_color = GUI_COLOR_PANEL;
@@ -1308,8 +1308,8 @@ static void picker_screen_loaded_cb(lv_event_t * e) {
 static const char * theme_entry_preview_src(const gui_theme_entry_t * entry, char * buf, size_t size) {
     if (entry->is_default) {
         /* The built-in theme's preview ships with the firmware. */
-        const char * plain = asset_path_plain(BREEZE_DARK_PREVIEW);
-        return plain && access(plain, R_OK) == 0 ? asset_path(BREEZE_DARK_PREVIEW) : NULL;
+        const char * plain = asset_path_plain(NATIVE_DARK_PREVIEW);
+        return plain && access(plain, R_OK) == 0 ? asset_path(NATIVE_DARK_PREVIEW) : NULL;
     }
     if (!entry->fullpath[0]) return NULL;
     char preview_path[GUI_THEMES_MAX_PATH];
@@ -1337,7 +1337,7 @@ lv_obj_t * gui_themes_add_card(lv_obj_t * grid, const gui_theme_entry_t * entry,
             lv_obj_set_style_bg_opa(cover, LV_OPA_COVER, 0);
         }
     }
-    lv_obj_set_style_radius(card, BOARD_SCALE_PX(10), 0);
+    lv_obj_set_style_radius(card, GUI_CORNER_RADIUS, 0);
     lv_obj_set_style_outline_width(card, selected ? BOARD_SCALE_PX(2) : 0, 0);
     lv_obj_set_style_outline_color(card, accent_lv_color(), 0);
     lv_obj_set_style_outline_opa(card, LV_OPA_COVER, 0);

@@ -130,8 +130,8 @@ lv_obj_t * setup_label(lv_obj_t * parent, const char * text, gui_font_role_t rol
     setup_no_scrollbar(obj);
     return obj;
 }
-lv_color_t setup_frame(void) { return lv_color_mix(SETUP_TEXT, SETUP_SURFACE, 51); }
-lv_color_t setup_pressed(void) { return lv_color_mix(SETUP_TEXT, SETUP_SURFACE, 32); }
+lv_color_t setup_frame(void) { return lv_color_mix(SETUP_TEXT, SETUP_SURFACE, 16); }
+lv_color_t setup_pressed(void) { return lv_color_mix(SETUP_TEXT, SETUP_SURFACE, 28); }
 /* The accent as text on a setup surface: lightened toward the text color
  * just until it reaches WCAG's 4.5:1, so a dark accent still reads. */
 static lv_color_t setup_accent_text(void) {

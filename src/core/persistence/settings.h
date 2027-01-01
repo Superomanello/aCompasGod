@@ -9,7 +9,7 @@
 #include "../themes/ui_customization.h"
 #include "../../network/bluetooth/control/bt_rc_trust.h"
 
-#define DEFAULT_ACCENT_COLOR 0xB0142B /* deep red; keep startup_splash.c and the bootloader in sync */
+#define DEFAULT_ACCENT_COLOR 0x427BA6 /* calm steel blue; keep startup_splash.c and the bootloader in sync */
 
 /* Discrete screen-timeout presets. The original useful coarse progression
  * is preserved, with a new 15-second choice added at the beginning. */
@@ -120,6 +120,7 @@ typedef struct {
     int hw_seek_step_seconds; /* 1..30 s per hardware-button seek step. */
 
     uint32_t accent_color;     /* packed 0xRRGGBB, applied to sliders/switches app-wide */
+    bool calm_accent_default_migrated; /* one-time move from the legacy red default to the calm blue one */
     bool accent_dynamic;       /* "Match album art": the playing cover's color replaces accent_color while shown */
     bool lyrics_accent_dynamic; /* lyrics highlight uses the album-art accent while "Match album art" is on */
     uint32_t accent_dynamic_color; /* Last effective album-art accent, separate from the manual pick. */

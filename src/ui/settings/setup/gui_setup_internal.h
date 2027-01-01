@@ -16,15 +16,15 @@ enum {
     STEP_THEME = 9
 };
 
-/* Quick Setup is always KDE Breeze Dark, whatever theme is active: the
- * native palette, one grouped surface per step with a Breeze frame outline,
- * and the accent kept for the primary action, progress and selection. */
+/* Quick Setup is always the native Calm Dark palette, whatever theme is
+ * active: one soft grouped surface per step with a faint frame, and the
+ * accent kept for the primary action, progress and selection. */
 #define SETUP_BG      lv_color_hex(GUI_COLOR_SCREEN)
 #define SETUP_SURFACE lv_color_hex(GUI_COLOR_ROW)
 #define SETUP_TEXT    lv_color_hex(GUI_COLOR_PRIMARY)
 #define SETUP_MUTED   lv_color_hex(GUI_COLOR_SECONDARY)
-#define SETUP_RADIUS  BOARD_SCALE_PX(12)
-#define SETUP_FRAME_W BOARD_SCALE_PX(2)
+#define SETUP_RADIUS  BOARD_SCALE_PX(16)
+#define SETUP_FRAME_W BOARD_SCALE_PX(1)
 
 /* A step heading with its badge: a Breeze button-like square holding a
  * monochrome glyph, the title beside it. */
